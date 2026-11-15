@@ -56,24 +56,43 @@ const charMapKm = new Map(
   ),
 );
 
-function packRange(dir) {
-  const pack = JSON.parse(readFileSync(join(ROOT, dir), "utf8"));
-  if (pack.cpRange) return pack.cpRange;
-  // en word tier declares no cpRange in pack.json; README/USAGE pin it to
-  // plane 16 up to the km-parts boundary (km-parts starts at U+10E86C).
-  if (pack.id === "en") return [0x100000, 0x10e86b];
-  throw new Error(`demo: ${dir} has no cpRange and no demo fallback`);
+function packRangeFromMapping(packJsonPath) {
+  // Derive the unicode-range from the pack's own mapping data — the cps the
+  // wrap can actually emit. Rationale (found by the demo coverage gate):
+  //   - en-char pack.json cpRange is WRONG (claims U+10EA65-10EA98, which is
+  //     km-parts territory; its own map lives at U+10F365-10F398 = README)
+  //   - km-word pack.json cpRange is over-wide (F6D25 vs map/README F61A5)
+  // A unicode-range narrower than the mapping = tofu; mapping-derived is the
+  // safe claim. This build FAILS if any mapping is non-contiguous.
+  const pack = JSON.parse(readFileSync(join(ROOT, packJsonPath), "utf8"));
+  if (!pack.id || !pack.mapping) throw new Error(`demo: ${packJsonPath} lacks id/mapping`);
+  const dir = dirname(join(ROOT, packJsonPath));
+  const values = Object.values(
+    JSON.parse(readFileSync(join(dir, pack.mapping), "utf8")),
+  ).map((ch) => (typeof ch === "string" ? ch.codePointAt(0) : Number(ch)));
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const sorted = [...values].sort((a, b) => a - b);
+  for (let i = 1; i < sorted.length; i++) {
+    if (sorted[i] !== sorted[i - 1] + 1) {
+      throw new Error(`demo: ${packJsonPath} mapping values are not a contiguous range — no safe single unicode-range`);
+    }
+  }
+  return [min, max];
 }
 function packUnicodeRange(packJsonPath) {
-  // Prefer a unicode-range in the pack's font css; otherwise derive the exact
-  // range from the mapping data itself (measured min..max of values).
+  // numeric [lo, hi] — prefer a unicode-range in the pack's font css;
+  // otherwise derive the exact range from the mapping data itself
   const pack = JSON.parse(readFileSync(join(ROOT, packJsonPath), "utf8"));
   if (!pack.id || !pack.mapping) throw new Error(`demo: ${packJsonPath} lacks id/mapping`);
   const dir = dirname(join(ROOT, packJsonPath));
   if (pack.fonts?.css) {
     const css = readFileSync(join(dir, pack.fonts.css), "utf8");
     const m = css.match(/unicode-range:\s*([^;}]+)/);
-    if (m) return m[1].trim();
+    if (m) {
+      const parts = m[1].trim().split("-").map((h) => parseInt(h.replace("U+", ""), 16));
+      return parts;
+    }
   }
   const values = Object.values(
     JSON.parse(readFileSync(join(dir, pack.mapping), "utf8")),
@@ -86,16 +105,16 @@ function packUnicodeRange(packJsonPath) {
       throw new Error(`demo: ${packJsonPath} mapping values are not a contiguous range — no safe single unicode-range`);
     }
   }
-  return ("U+" + min.toString(16).toUpperCase() + "-U+" + max.toString(16).toUpperCase());
+  return [min, max];
 }
 
 const RANGES = {
-  kmWord: packRange("packages/packs/km-word/pack.json"),
-  en: packRange("packages/packs/en/pack.json"),
-  kmParts: packRange("packages/packs/km-parts/pack.json"),
-  enChar: packRange("packages/packs/en-char/pack.json"),
+  kmWord: packRangeFromMapping("packages/packs/km-word/pack.json"),
+  en: packRangeFromMapping("packages/packs/en/pack.json"),
+  kmParts: packRangeFromMapping("packages/packs/km-parts/pack.json"),
+  enChar: packRangeFromMapping("packages/packs/en-char/pack.json"),
 };
-const KM_CHAR_RANGE = packUnicodeRange("packages/packs/km-char/pack.json");
+const KM_CHAR_RANGE = packRangeFromMapping("packages/packs/km-char/pack.json");
 
 const i18nArgs = [
   { pack: kmWord, partsMap },
@@ -353,7 +372,14 @@ const FONTS = [
   { file: "en-pack.woff2", from: "packages/packs/en/font/en-pack.woff2", family: "ShieldFont EN v1", range: rangeStr(RANGES.en) },
   { file: "part-font.woff2", from: "packages/packs/km-parts/font/part-font.woff2", family: "P8 Part Font", range: rangeStr(RANGES.kmParts) },
   { file: "en-char-font.woff2", from: "packages/packs/en-char/font/en-char-font.woff2", family: "P8 EN Char Font", range: rangeStr(RANGES.enChar) },
-  { file: "km-char.woff2", from: "packages/packs/km-char/font/shieldfont-km-char-v1.woff2", family: "ShieldFont Khmer Char v1", range: KM_CHAR_RANGE },
+  { file: "km-char.woff2", from: "packages/packs/km-char/font/shieldfont-km-char-v1.woff2", family: "ShieldFont Khmer Char v1", range: rangeStr(KM_CHAR_RANGE) },
+];
+const NUMERIC_RANGES = [
+  RANGES.kmWord,
+  RANGES.en,
+  RANGES.kmParts,
+  RANGES.enChar,
+  KM_CHAR_RANGE,
 ];
 
 function rangeStr(range) {
@@ -374,6 +400,31 @@ const pageHTML = renderPage();
 const gateSurface = pageHTML.replace(/<p class="plain-note">[\s\S]*?<\/p>/g, "");
 
 // ── final gates on the EMITTED page ─────────────────────────────────
+// FONT-COVERAGE GATE: every PUA codepoint anywhere in the page must fall
+// inside exactly one declared @font-face unicode-range — a cp outside all
+// ranges would render as tofu in the browser (no font claims it). This is
+// the exact failure a viewer found: partly-wrap paragraphs lacked both the
+// font stack and range claims.
+{
+  let unmatched = 0;
+  const seen = new Map();
+  for (const ch of pageHTML) {
+    const cp = ch.codePointAt(0);
+    if ((cp >= 0xE000 && cp <= 0xF8FF) || (cp >= 0xF0000 && cp <= 0xFFFFD) || (cp >= 0x100000 && cp <= 0x10FFFD)) {
+      let claimed = false;
+      for (const [lo, hi] of NUMERIC_RANGES) if (cp >= lo && cp <= hi) claimed = true;
+      if (!claimed) {
+        unmatched++;
+        seen.set(cp, (seen.get(cp) || 0) + 1);
+      }
+    }
+  }
+  if (unmatched > 0) {
+    const sample = [...seen.entries()].slice(0, 5).map(([cp, n]) => hex(cp) + "x" + n).join(" ");
+    console.error(`FAIL: ${unmatched} PUA codepoints in the page fall outside every declared unicode-range (${sample})`);
+    process.exit(1);
+  }
+}
 // no full-region plaintext anywhere in the HTML
 for (const ex of examples) {
   for (const r of ex.regions) {
@@ -460,8 +511,7 @@ button[aria-pressed="true"]{background:var(--green);color:#0e1118}
 .pill{display:inline-block;background:#101024;border-radius:8px;padding:.15rem .7rem;font-size:12px;margin:.15rem .35rem .15rem 0}
 .pill.green{color:var(--green);border:1px dashed var(--green)}
 .pill.mut{color:var(--muted);border:1px dashed var(--blue)}
-.card .prose{font-size:15px;line-height:1.9;margin:0 0 1rem;color:#e7e7ea}
-.shielded{font-family:'ShieldFont Khmer v2','ShieldFont EN v1','P8 Part Font','P8 EN Char Font','ShieldFont Khmer Char v1','Noto Sans Khmer','Inter',sans-serif}
+.card .prose{font-size:15px;line-height:1.9;margin:0 0 1rem;color:#e7e7ea;font-family:'ShieldFont Khmer v2','ShieldFont EN v1','P8 Part Font','P8 EN Char Font','ShieldFont Khmer Char v1','Noto Sans Khmer','Inter',sans-serif}
 .plain-note{color:var(--muted);font-size:13px;border-left:2px solid var(--border);padding-left:.8rem;margin:.2rem 0 1rem}
 .rawbytes{white-space:pre-wrap;word-break:break-all;font-size:11px;line-height:1.9;color:var(--muted);border:1px dashed var(--border);border-radius:8px;padding:.8rem 1rem;margin:0 0 1.2rem;max-height:16rem;overflow:auto}
 .hidden-by-toggle{display:none}
@@ -518,10 +568,12 @@ ${examplesHTML}
 // human sees, and the raw codepoint labels a fetcher sees. There is no
 // decode here — the decode key is the site seed and it is not on this page.
 (function () {
-  const shielded = document.querySelectorAll("p.prose.shielded");
+  // toggle every prose paragraph (all of them may carry wrapped spans),
+  // not just the whole-region ones
+  const proseEls = document.querySelectorAll("p.prose");
   const raw = document.querySelectorAll("pre.rawbytes");
   const set = (which) => {
-    for (const p of shielded) p.classList.toggle("hidden-by-toggle", which !== "render");
+    for (const p of proseEls) p.classList.toggle("hidden-by-toggle", which !== "render");
     for (const r of raw) r.hidden = which !== "raw";
     document.getElementById("b-render").setAttribute("aria-pressed", String(which === "render"));
     document.getElementById("b-raw").setAttribute("aria-pressed", String(which === "raw"));
