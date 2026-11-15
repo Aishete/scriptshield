@@ -374,6 +374,12 @@ const FONTS = [
   { file: "en-char-font.woff2", from: "packages/packs/en-char/font/en-char-font.woff2", family: "P8 EN Char Font", range: rangeStr(RANGES.enChar) },
   { file: "km-char.woff2", from: "packages/packs/km-char/font/shieldfont-km-char-v1.woff2", family: "ShieldFont Khmer Char v1", range: rangeStr(KM_CHAR_RANGE) },
 ];
+// site chrome font: the user's own Iosevka Nerd Font subset (same woff2s the
+// portfolio ships — SIL OFL 1.1; versioned filename preserved for caching)
+const CHROME_FONTS = [
+  { file: "IosevkaNerdFont-Regular-v4.woff2", from: "demo/fonts-src/IosevkaNerdFont-Regular-v4.woff2", family: "IosevkaNerdFont", weight: "normal" },
+  { file: "IosevkaNerdFont-Bold-v4.woff2", from: "demo/fonts-src/IosevkaNerdFont-Bold-v4.woff2", family: "IosevkaNerdFont", weight: "bold" },
+];
 const NUMERIC_RANGES = [
   RANGES.kmWord,
   RANGES.en,
@@ -390,7 +396,12 @@ const faceCss = FONTS.map((f) => {
   copyFileSync(join(ROOT, f.from), join(DIST, "fonts", f.file));
   fontBytes += statSync(join(DIST, "fonts", f.file)).size;
   return `@font-face{font-family:'${f.family}';src:url('fonts/${f.file}') format('woff2');font-display:block;unicode-range:${f.range};}`;
-}).join("\n");
+}).join("\n") +
+  "\n" +
+  CHROME_FONTS.map((f) => {
+    copyFileSync(join(ROOT, f.from), join(DIST, "fonts", f.file));
+    return `@font-face{font-family:'${f.family}';src:url('fonts/${f.file}') format('woff2');font-weight:${f.weight};font-display:swap;}`;
+  }).join("\n");
 
 const examplesHTML = rendered.join("\n");
 
@@ -510,49 +521,56 @@ function renderPage() {
 <meta name="description" content="A ScriptShield-wrapped page: what you read is not what a scraper fetches.">
 <style>
 ${faceCss}
-:root{--bg:#0e1118;--fg:#c1c1c5;--muted:#59596d;--green:#92b159;--pink:#cb3d96;--blue:#446f84;--border:#2a3040;--card:#10141c}
+/* design tokens — src/lib/design.ts / DESIGN.md (scriptwiz terminal system) */
+:root{
+  --bg:#0a0a17; --card:#0d0d1f; --bar:#101024;
+  --accent:#9dc34f; --prompt:#92b159; --pink:#cb3d96;
+  --blue:#446f84; --muted:#59596d; --text:#c1c1c5;
+  --border:#65728b; --border-dim:#3a3a55;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.7 ui-monospace,'Iosevka Nerd Font','JetBrains Mono',Menlo,Consolas,monospace}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.7 'IosevkaNerdFont',ui-monospace,Menlo,Consolas,monospace}
 .wrap{max-width:840px;margin:0 auto;padding:2.5rem 1.25rem 4rem}
-.bar{display:flex;align-items:center;gap:.5rem;border:1px dashed var(--border);background:var(--card);padding:.55rem .9rem;border-radius:10px}
+.bar{display:flex;align-items:center;gap:.5rem;border:1px dashed var(--border-dim);background:var(--card);padding:.55rem .9rem;border-radius:10px}
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
 .dot.r{background:#cb3d96}.dot.g{background:#92b159}.dot.b{background:#446f84}
-.bar span{color:var(--muted)} .bar b{color:var(--green);font-weight:normal}
-h1{font-size:1.5rem;margin:2rem 0 .25rem}
+.bar .cmd{color:var(--muted)} .bar b{color:var(--prompt);font-weight:normal}
+h1{font-size:1.6rem;font-weight:bold;color:var(--accent);margin:2rem 0 .25rem}
 .kicker{color:var(--muted);margin:0 0 1.25rem}
-nav{margin-bottom:1.5rem} nav a{color:var(--blue);text-decoration:none;border-bottom:1px dashed var(--blue);margin-right:1rem}
-button{font:inherit;background:#101024;color:var(--green);border:1px dashed var(--green);border-radius:10px;padding:.4rem 1rem;cursor:pointer}
+nav{margin-bottom:1.5rem} nav a{color:var(--accent);text-decoration:none;border-bottom:1px dashed var(--accent);margin-right:1rem}
+button{font:inherit;background:var(--bar);color:var(--accent);border:1px dashed var(--accent);border-radius:10px;padding:.4rem 1rem;cursor:pointer}
 button:hover{background:#161b26}
-button[aria-pressed="true"]{background:var(--green);color:#0e1118}
-.controls{display:flex;gap:.6rem;flex-wrap:wrap;margin:1.25rem 0;border-bottom:1px dashed var(--border);padding-bottom:1.25rem}
-.example{border:1px dashed var(--border);background:var(--card);border-radius:12px;padding:1.4rem 1.6rem;margin-bottom:1.4rem}
-.ex-h{font-size:13.5px;color:var(--fg);margin:.1rem 0 .5rem;font-weight:normal}
-.ex-h .g{color:var(--green)}
+button[aria-pressed="true"]{background:var(--accent);color:var(--bg)}
+.controls{display:flex;gap:.6rem;flex-wrap:wrap;margin:1.25rem 0;border-bottom:1px dashed var(--border-dim);padding-bottom:1.25rem}
+.example{border:1px dashed var(--border-dim);background:var(--card);border-radius:10px;padding:1.1rem 1.4rem 1.3rem;margin-bottom:1.4rem}
+.ex-h{font-size:14px;color:var(--text);margin:.1rem 0 .6rem;font-weight:normal;border-bottom:1px dashed var(--accent);padding-bottom:.5rem}
+.ex-h .g{color:var(--prompt)}
 .ex-note{color:var(--muted);font-size:12.5px;margin:.1rem 0 .8rem;line-height:1.6}
 .tiers{margin:.2rem 0 .9rem}
-.pill{display:inline-block;background:#101024;border-radius:8px;padding:.15rem .7rem;font-size:12px;margin:.15rem .35rem .15rem 0}
-.pill.green{color:var(--green);border:1px dashed var(--green)}
+.pill{display:inline-block;background:var(--bar);border-radius:8px;padding:.15rem .7rem;font-size:14px;margin:.15rem .35rem .15rem 0}
+.pill.green{color:var(--accent);border:1px dashed var(--blue)}
 .pill.mut{color:var(--muted);border:1px dashed var(--blue)}
-.example .prose{font-size:15px;line-height:1.9;margin:0 0 1rem;color:#e7e7ea;font-family:'ShieldFont Khmer v2','ShieldFont EN v1','P8 Part Font','P8 EN Char Font','ShieldFont Khmer Char v1','Noto Sans Khmer','Inter',sans-serif}
-.plain-note{color:var(--muted);font-size:13px;border-left:2px solid var(--border);padding-left:.8rem;margin:.2rem 0 1rem}
-.rawbytes{white-space:pre-wrap;word-break:break-all;font-size:11px;line-height:1.9;color:var(--muted);border:1px dashed var(--border);border-radius:8px;padding:.8rem 1rem;margin:0 0 1.2rem;max-height:16rem;overflow:auto}
+.example .prose{font-size:15px;line-height:1.9;margin:0 0 1rem;color:var(--text);font-family:'ShieldFont Khmer v2','ShieldFont EN v1','P8 Part Font','P8 EN Char Font','ShieldFont Khmer Char v1','IosevkaNerdFont','Noto Sans Khmer',sans-serif}
+.plain-note{color:var(--muted);font-size:13px;border-left:2px solid var(--border-dim);padding-left:.8rem;margin:.2rem 0 1rem}
+.rawbytes{white-space:pre-wrap;word-break:break-all;font-size:11px;line-height:1.9;color:var(--muted);border:1px dashed var(--border-dim);border-radius:8px;padding:.8rem 1rem;margin:0 0 1.2rem;max-height:16rem;overflow:auto;background:var(--bar)}
 .hidden-by-toggle{display:none}
 .rawbytes .pua{color:var(--blue)}
-.rawbytes .plain{color:var(--green)}
+.rawbytes .plain{color:var(--accent)}
 .keep-plain{border-bottom:1px dashed var(--pink)}
 .stats{display:flex;gap:1.6rem;flex-wrap:wrap;margin:1.4rem 0}
-.stats div b{color:var(--green);font-size:1.25rem;font-weight:normal;display:block}
+.stats div b{color:var(--accent);font-size:1.25rem;font-weight:normal;display:block}
 .stats div span{color:var(--muted);font-size:12px}
 .honest{margin-top:1.5rem}
-footer{margin-top:2.5rem;color:var(--muted);font-size:12.5px;border-top:1px dashed var(--border);padding-top:1.2rem}
-footer a{color:var(--blue)}
+footer{margin-top:2.5rem;color:var(--muted);font-size:12.5px;border-top:1px dashed var(--border-dim);padding-top:1.2rem;line-height:1.8}
+footer a{color:var(--accent)}
+footer .pfx{color:var(--prompt)}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="bar">
     <i class="dot r"></i><i class="dot g"></i><i class="dot b"></i>
-    <span><b>$</b> scriptshield --demo --packs "published evaluation packs"</span>
+    <span class="cmd"><b>$</b> scriptshield --demo --packs "published evaluation packs"</span>
   </div>
 
   <h1>${esc(meta.title)}</h1>
@@ -579,9 +597,9 @@ ${examplesHTML}
   </div>
 
   <footer>
-    -- Built with <a href="https://github.com/Aishete/scriptshield">ScriptShield beta</a>. Encoding happened at build time in Node (packages/core); this page ships static HTML and five unicode-range'd fonts only — no decode path, no reverse map, no visitor-side key.
+    <span class="pfx">--</span> Built with <a href="https://github.com/Aishete/scriptshield">ScriptShield beta</a>. Encoding happened at build time in Node (packages/core); this page ships static HTML and five unicode-range'd fonts only — no decode path, no reverse map, no visitor-side key.
     A production site bakes its own pack from its own font and a secret seed, and only that seed (held by the site owner) decodes.
-    Fonts: Noto Sans Khmer / Inter derivatives, SIL OFL 1.1. Wordlists: SIL khmerlbdict (MIT), SCOWL/hunspell (MIT-like).
+    Fonts: Iosevka Nerd Font (chrome) + Noto Sans Khmer / Inter derivative pack fonts, SIL OFL 1.1. Wordlists: SIL khmerlbdict (MIT), SCOWL/hunspell (MIT-like).
   </footer>
 </div>
 <script>
