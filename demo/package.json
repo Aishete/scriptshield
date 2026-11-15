@@ -4,6 +4,6 @@
   "description": "dev-only deps for demo/record.mjs (puppeteer screencast recorder) — not published, not imported by the demo site",
   "type": "module",
   "devDependencies": {
-    "puppeteer-core": "^24.29.2"
+    "puppeteer-core": "^25.17.0"
   }
 }
