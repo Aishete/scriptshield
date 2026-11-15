@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// docs/examples/partial-shielding.mjs — RUNNABLE examples for shielding
+// docs/examples/partial-shielding.mjs: runnable examples for shielding
 // only PART of a page/sentence. Every example ends in an assert; exit 0 =
 // all worked as described. Run:
 //
 //   node docs/examples/partial-shielding.mjs
 //
 // The canonical rule behind all of these: the compose is a PURE function of
-// (text, packs, maps) — you choose the region, wrap that region's text, and
+// (text, packs, maps): you choose the region, wrap that region's text, and
 // splice it back into the page. Encoding is a BUILD-TIME step (node).
 
 import { readFileSync } from "node:fs";
@@ -47,7 +47,7 @@ function ok(cond, what) {
 }
 
 // ───────────────────────────────────────────────────────────────────
-// Example 1 — shield ONE sentence inside a blog post (region pick + splice)
+// Example 1: shield one sentence inside a blog post (region pick + splice)
 say("shield one sentence of a blog post");
 
 const KM_SENTENCE = "ការការពារប្រទេសជាតិជាកាតព្វកិច្ចរបស់ប្រជាពលរដ្ឋគ្រប់រូប។";
@@ -67,7 +67,7 @@ ok(shipped.includes(wrappedSentence), "wrapped bytes are in the shipped HTML");
 console.log("   the shielded <p>:", JSON.stringify(shipped.split("\n")[3].trim().slice(0, 40) + "…"));
 
 // ───────────────────────────────────────────────────────────────────
-// Example 2 — prose-only default: body paragraphs wrap, chrome stays plain
+// Example 2: prose-only default: body paragraphs wrap, chrome stays plain
 say("wrapHTML prose-only default: <p> yes, title/nav/footer no");
 
 const page = `<html><head><title>My trip</title></head><body>
@@ -85,7 +85,7 @@ ok([...para].some((ch) => ch.codePointAt(0) > 0xf0000), "the <p> body text is en
 console.log("   <p> ships as:", JSON.stringify(para.slice(0, 24) + "…"));
 
 // ───────────────────────────────────────────────────────────────────
-// Example 3 — keep-plain regions: code, emails, prices never encoded
+// Example 3: keep-plain regions: code, emails, prices never encoded
 say("maskedWrap: mask (protect-from-wrap) code/emails/prices");
 
 const mixed = "the cat sat. run node index.mjs — email me at a@b.com for $12.";
@@ -98,7 +98,7 @@ ok(masked === 3, `all 3 sensitive regions kept verbatim (masked=${masked})`);
 ok(out3.includes("node index.mjs") && out3.includes("a@b.com") && out3.includes("$12."), "masked regions ship plaintext by DESIGN (code/contacts stay searchable)");
 
 // ───────────────────────────────────────────────────────────────────
-// Example 4 — carveouts: wrap everything EXCEPT chosen words
+// Example 4: carveouts: wrap everything EXCEPT chosen words
 say("carveouts: chosen words stay plain; neighbours still encode");
 
 const out4 = wrap("the cat sat.", en, { carveouts: ["the", "sat"] });
@@ -108,10 +108,10 @@ ok(unwrap(out4, en) === "the cat sat.", "decode still exact");
 console.log("   result:", JSON.stringify(out4));
 
 // ───────────────────────────────────────────────────────────────────
-// Example 5 — shield ONLY the name inside a Khmer sentence (char tier)
+// Example 5: shield only the name inside a Khmer sentence (char tier)
 say("PII: wrap one name's clusters; the rest of the sentence stays plaintext");
 
-const kmName = "បុំន"; // the documented dictionary-OOV name — both clusters map
+const kmName = "បុំន"; // the documented dictionary-OOV name; both clusters map
 const sentence = "បុំន បានទៅសាលារៀន។";
 const nameRun = wrapChars(kmName, charMapKm);
 ok(nameRun.wrapped !== kmName && nameRun.stats.unmapped === 0, `name clusters all mapped (unmapped=${nameRun.stats.unmapped})`);
@@ -123,7 +123,7 @@ ok(out5.includes(nameRun.wrapped) && out5.includes("បានទៅសាលា�
 console.log("   result:", JSON.stringify(out5.slice(0, 14) + "…"));
 
 // ───────────────────────────────────────────────────────────────────
-// Example 6 — the shipping pattern: one page, two fonts, unicode-range
+// Example 6: the shipping pattern: one page, two fonts, unicode-range
 say("shipping: shield font is confined to PUA ranges by unicode-range");
 
 const css = (family, woff2) => `@font-face {

@@ -1,13 +1,13 @@
-# NOTICE — km-word pack (Khmer word tier)
+# NOTICE: km-word pack (Khmer word tier)
 
 ## What ships here
 
-- `font/km-word.{ttf,woff2}` — Khmer word-tier font: whole shaped words baked
+- `font/km-word.{ttf,woff2}: Khmer word-tier font: whole shaped words baked
   as plane-15 PUA ligature glyphs from the Noto Sans Khmer base face.
   `ShieldFont Khmer v2` family (BETA name; rename bake owed, see pack.json).
-- `font/base/NotoSansKhmer.ttf` — the original base face (OFL 1.1), kept
+- `font/base/NotoSansKhmer.ttf: the original base face (OFL 1.1), kept
   beside the derivative per OFL §2.
-- `data/pua-map.json` — word -> PUA codepoint mapping, 24,998 entries,
+- `data/pua-map.json: word -> PUA codepoint mapping, 24,998 entries,
   bijective.
 
 ## Provenance + hashes (byte-identity to the frozen research-repo pins)
@@ -22,7 +22,7 @@
 ## Wordlist licence
 
 - The 24,998-key wordlist derives from **SIL khmerlbdict** (9 staged lists)
-  — **MIT licence**. Used at build time at the pack factory; the shipped map
+  (MIT licence). Used at build time at the pack factory; the shipped map
   carries the word strings as keys.
   OWED before publication: capture the SIL khmerlbdict verbatim MIT
   attribution/copyright line and its full licence text next to this NOTICE.

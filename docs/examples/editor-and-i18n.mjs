@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// docs/examples/editor-and-i18n.mjs — RUNNABLE answers to:
-//   Q1 "I write in a text editor — how do I integrate?"
+// docs/examples/editor-and-i18n.mjs: runnable answers to:
+//   Q1 "I write in a text editor, how do I integrate?"
 //   Q2 "how do I do i18n with Khmer and English?"
-//   Q3 "markdown or HTML — can I wrap just the part I want, directly?"
+//   Q3 "markdown or HTML: can I wrap just the part I want, directly?"
 //
 // Run: node docs/examples/editor-and-i18n.mjs     (exit 0 = all pass)
 //
@@ -43,9 +43,9 @@ const isPUA = (ch) => {
 };
 
 // ─────────────────────────────────────────────────────────────────────
-// Q1/Q3 — AUTHORING WITH MARKERS: wrap EXACTLY the region you marked.
+// Q1/Q3: authoring with markers, wrap exactly the region you marked.
 // You write normal Markdown; put a comment marker around the private text.
-// No markdown-library coupling — markers survive any renderer.
+// No markdown-library coupling; markers survive any renderer.
 say("markdown with markers: shield exactly the marked paragraph");
 
 const markdown = `# My trip to Battambang
@@ -78,7 +78,7 @@ function wrappedSentenceOf(s) {
 console.log("   wrapped line:", JSON.stringify(wrappedSentenceOf(shippedMd).slice(0, 16) + "…"));
 
 // ─────────────────────────────────────────────────────────────────────
-// Q3 — HTML CLASS MARKERS: write <span class="ss-shield">…</span> directly.
+// Q3: HTML class markers, write <span class="ss-shield">…</span> directly.
 say("HTML authoring: wrap the contents of every .ss-shield element");
 
 const authorHtml = `<p>Public intro sentence.</p>
@@ -86,7 +86,7 @@ const authorHtml = `<p>Public intro sentence.</p>
 <p>Also public.</p>`;
 
 // Beta-simple selector (non-nested spans). For nested structures use the
-// same parse5 walk wrapHTMLDetailed uses — see Example 4 for the full page.
+// same parse5 walk wrapHTMLDetailed uses (see Example 4 for the full page).
 const shielded = authorHtml.replace(
   /<span class="ss-shield">([^<]*)<\/span>/g,
   (_, text) => `<span class="ss-shield">${wrapI18n(text, km, enCtx).wrapped}</span>`,
@@ -95,7 +95,7 @@ ok(shielded.includes("the cat sat.") === false || shielded.match(/ss-shield">[^<
 console.log("   result:", JSON.stringify(shielded.match(/<span class="ss-shield">[^<]*<\/span>/)[0].slice(0, 30) + "…"));
 
 // ─────────────────────────────────────────────────────────────────────
-// Q3 — WHOLE-PAGE PROSE: no markers at all — render markdown → wrapHTML.
+// Q3: whole-page prose, no markers at all: render markdown, then wrapHTML.
 say("markdown rendered to HTML, then one call: prose-only wrap");
 
 // A minimal renderer stands in for markdown-it/remark here (the product
@@ -114,7 +114,7 @@ ok(fullWrap.includes(">My trip to Battambang</h1>"), "h1 stays plain (D11; also 
 console.log("   <p> count encoded:", (fullWrap.match(/<p>[^<]*[\u{100000}-\u{10FFFF}]/gu) || []).length);
 
 // ─────────────────────────────────────────────────────────────────────
-// Q2 — i18n: ONE call routes every script run to its own tier.
+// Q2: i18n, one call routes every script run to its own tier.
 say("i18n: Khmer runs -> km tiers, English runs -> en tiers, in one paragraph");
 
 const mixed = "Hello ការការពារប្រទេសជាតិជាកាតព្វកិច្ចរបស់ប្រជាពលរដ្ឋគ្រប់រូប បុំន — welcome!"; // បុំន = OOV name, mapped by the parts tier
