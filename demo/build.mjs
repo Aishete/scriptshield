@@ -425,6 +425,28 @@ const gateSurface = pageHTML.replace(/<p class="plain-note">[\s\S]*?<\/p>/g, "")
     process.exit(1);
   }
 }
+// CARVE-CHECK + FONT-STACK WIRING GATE: the pack font families must be
+// attached to a selector that MATCHES the emitted prose elements. A dead
+// selector (.card .prose when the DOM says .example) passes every text gate
+// while shipping tofu — verify selector and DOM class co-exist.
+{
+  const proseUsed = /class="prose[" ]/.test(pageHTML);
+  const stackRule = pageHTML.match(/([^{}]{0,80}\.prose\{[^}]*ShieldFont Khmer v2)/);
+  const selector = stackRule ? stackRule[1].split("{")[0].trim() : null;
+  if (!proseUsed || !selector) {
+    console.error(`FAIL: pack font stack missing or prose class not used in DOM`);
+    process.exit(1);
+  }
+  // crude-but-honest selector sanity: every token class in the selector
+  // (except element/type selectors) must appear as a class attribute value
+  const classes = (selector.match(/\.([A-Za-z-]+)/g) || []).map((c) => c.slice(1));
+  for (const c of classes) {
+    if (!new RegExp(`class="[^"]*\\b${c}\\b`).test(pageHTML)) {
+      console.error(`FAIL: font-stack selector references class .${c} which does not exist in the DOM (dead selector = tofu)`);
+      process.exit(1);
+    }
+  }
+}
 // no full-region plaintext anywhere in the HTML
 for (const ex of examples) {
   for (const r of ex.regions) {
@@ -511,7 +533,7 @@ button[aria-pressed="true"]{background:var(--green);color:#0e1118}
 .pill{display:inline-block;background:#101024;border-radius:8px;padding:.15rem .7rem;font-size:12px;margin:.15rem .35rem .15rem 0}
 .pill.green{color:var(--green);border:1px dashed var(--green)}
 .pill.mut{color:var(--muted);border:1px dashed var(--blue)}
-.card .prose{font-size:15px;line-height:1.9;margin:0 0 1rem;color:#e7e7ea;font-family:'ShieldFont Khmer v2','ShieldFont EN v1','P8 Part Font','P8 EN Char Font','ShieldFont Khmer Char v1','Noto Sans Khmer','Inter',sans-serif}
+.example .prose{font-size:15px;line-height:1.9;margin:0 0 1rem;color:#e7e7ea;font-family:'ShieldFont Khmer v2','ShieldFont EN v1','P8 Part Font','P8 EN Char Font','ShieldFont Khmer Char v1','Noto Sans Khmer','Inter',sans-serif}
 .plain-note{color:var(--muted);font-size:13px;border-left:2px solid var(--border);padding-left:.8rem;margin:.2rem 0 1rem}
 .rawbytes{white-space:pre-wrap;word-break:break-all;font-size:11px;line-height:1.9;color:var(--muted);border:1px dashed var(--border);border-radius:8px;padding:.8rem 1rem;margin:0 0 1.2rem;max-height:16rem;overflow:auto}
 .hidden-by-toggle{display:none}
