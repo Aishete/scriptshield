@@ -29,6 +29,37 @@ Scripts beyond these two, and RTL languages, are untested; the tier
 architecture is language-agnostic, so adding one means baking a new pack,
 not changing the engine.
 
+## Words used here
+
+A handful of terms come from the research framework this beta grew out of.
+What each one means in this readme and in the docs:
+
+- **shipped**: the pack or tier is included in this repository and in use
+  (its bytes and licences are here, and the gates run against it). The
+  opposite state is "staged" or "research-only": the artifacts live in the
+  research framework and are not part of this beta.
+- **gated**: an automated check has verified the claim, and the check is
+  in this repo so you can rerun it (`packages/verify/selfcheck.mjs`). A
+  "gated" claim is one you can falsify yourself by running the gate.
+- **receipt**: a JSON file from a gate run recording what ran and what
+  passed, written to `packages/verify/out/` or `runs/` (gitignored; they
+  regenerate).
+- **frozen byte matrix**: the exact encoded output recorded before a
+  change, so any later byte difference is caught, not judged.
+- **negative control**: a test that asserts the detector still fires on
+  bad input (for example, unprotected text must be reported as plaintext).
+  A gate without this half could pass silently forever.
+- **seed**: the per-site integer that permutes the PUA assignment; it is
+  the decode key.
+- **BYOF**: bring your own font. Your site's typeface becomes the base
+  face the pack is baked from.
+- **OOV**: out-of-vocabulary: a word absent from the dictionary (names
+  and typos are the usual case). The parts and char tiers exist for this
+  class.
+- **PUA**: private use area: Unicode codepoint blocks reserved for
+  private agreement, not assigned meanings; ScriptShield stores its
+  remapped text there.
+
 ## Who it is for
 
 - Community and blog sites that publish real people's names and villages
