@@ -1,0 +1,183 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+@font-face{font-family:'ShieldFont Khmer v2';src:url('assets/fonts/km-word.woff2') format('woff2');font-display:block;unicode-range:U+F0000-F61A5;}
+@font-face{font-family:'ShieldFont EN v1';src:url('assets/fonts/en-pack.woff2') format('woff2');font-display:block;unicode-range:U+100000-10E86B;}
+@font-face{font-family:'P8 Part Font';src:url('assets/fonts/part-font.woff2') format('woff2');font-display:block;unicode-range:U+10E86C-10F364;}
+@font-face{font-family:'P8 EN Char Font';src:url('assets/fonts/en-char-font.woff2') format('woff2');font-display:block;unicode-range:U+10F365-10F398;}
+@font-face{font-family:'IosevkaNerdFont';src:url('assets/fonts/IosevkaNerdFont-Regular-v4.woff2') format('woff2');font-weight:normal;}
+@font-face{font-family:'IosevkaNerdFont';src:url('assets/fonts/IosevkaNerdFont-Bold-v4.woff2') format('woff2');font-weight:bold;}
+:root{--bg:#0a0a17;--accent:#9dc34f;--prompt:#92b159;--pink:#cb3d96;--muted:#59596d;--text:#c1c1c5;}
+*{box-sizing:border-box;margin:0}
+body{width:1920px;height:1080px;overflow:hidden;background:var(--bg);color:var(--text);font:24px 'IosevkaNerdFont',monospace}
+.layer{position:absolute;inset:0;opacity:0}
+#morph{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:1700px;text-align:center}
+#morph .tk{display:inline-grid;vertical-align:middle;margin:0 .35rem}
+#morph .tk > span{grid-area:1/1}
+#morph .lit{color:var(--muted)}
+#morph .g{font-family:'ShieldFont Khmer v2','ShieldFont EN v1','P8 Part Font','P8 EN Char Font','IosevkaNerdFont','Noto Sans Khmer',sans-serif;font-size:74px;color:#e7e7ea;line-height:1.25}
+#morph .l{font-size:30px;color:var(--blue);opacity:0;white-space:nowrap}
+#morph .tk.done .g{opacity:0;transition:opacity .18s}
+#morph .tk.done .l{opacity:1;transition:opacity .18s}
+/* scene 1: hook typing */
+#s1{display:flex;align-items:center;justify-content:center}
+#hookline{font-size:96px;font-weight:bold;color:var(--accent);letter-spacing:.02em}
+#hookline .caret{color:var(--muted)}
+/* scenes 2-5: the real demo page (iframe) + caption rail */
+#demo{width:1920px;height:1080px;transform-origin:center}
+#demo{overflow:hidden}#demo iframe{width:3491px;border:0;position:absolute;left:50%;top:0;transform-origin:top center}
+.caption{position:absolute;left:80px;bottom:70px;font-size:44px;color:var(--text);background:rgba(10,10,23,.9);border:1px dashed var(--prompt);border-radius:10px;padding:18px 30px;display:inline-block}
+.caption b{color:var(--accent);font-weight:normal}
+/* scene 6/7 */
+#s6,#s7{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px}
+.bigline{font-size:100px;font-weight:bold;color:var(--text)}
+#s7 a{color:var(--accent);font-size:44px;text-decoration:none;border-bottom:1px dashed var(--accent)}
+#s7 .sub{color:var(--muted);font-size:36px}
+.progress{position:absolute;top:0;left:0;height:6px;background:var(--prompt);width:0}
+.flipnote{position:absolute;right:80px;bottom:70px;font-size:30px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div id="s1" class="layer"><div><span id="hookline"></span><span class="caret">▌</span></div></div>
+
+<div id="s2" class="layer">
+  <div id="demo"><iframe id="frame" src="/index.html"></iframe></div>
+  <div class="caption" id="cap1"><b>same page,</b> two views</div>
+  <div class="flipnote" id="flipnote">viewing: rendered — what humans see</div>
+</div>
+
+<div id="s3" class="layer">
+  <div id="morph"></div>
+  <div class="caption" id="cap3">human: <b>glyphs</b>&nbsp;&nbsp;·&nbsp;&nbsp;fetcher: <b>codepoints</b></div>
+  <div class="flipnote" id="morphnote">word by word, the shipped bytes</div>
+</div>
+<div id="s6" class="layer"><div class="bigline" id="punch"></div></div>
+
+<div id="s7" class="layer">
+  <div class="bigline" style="font-size:64px;color:var(--accent)">ScriptShield (beta)</div>
+  <div class="sub" style="font-size:44px;color:var(--text)">the bytes are not the words.</div>
+  <div style="display:flex;flex-direction:column;gap:16px;margin-top:24px">
+    <a>https://scriptshield.scriptwiz.net</a>
+    <a>https://github.com/Aishete/scriptshield</a>
+  </div>
+  <div class="sub" style="font-size:30px;margin-top:10px">run the gates yourself — every claim ships a receipt</div>
+</div>
+<div class="progress" id="prog"></div>
+
+<script>
+const T = {
+  hook:  [0.0, 2.0],
+  reveal:[2.0, 4.0], flip: 3.6667,
+  a:     [4.0, 7.3333, {scroll: {top: 1300, by: 4.6}, flipRaw: 6.0, flipRendered: 6.6667}],
+  b:     [7.3333, 10.6667, {scroll: {sel: "#n1", block: "center", by: 7.9}}],
+  c:     [10.6667, 13.3333, {scroll: {sel: ".stats", block: "center", by: 11.0}}],
+  punch: [13.3333, 15.3333],
+  outro: [15.3333, 20.0],
+};
+const clamp01 = x => Math.max(0, Math.min(1, x));
+const ease = p => 1 - Math.pow(1 - clamp01(p), 3);
+const sceneAlpha = (t, [a, b]) => t < a || t >= b ? 0 : 1;
+const fade = (t, a, b) => clamp01(Math.min((t - a) / 0.4, 1)) * (t < b ? 1 : 0);
+
+const layers = ["s1","s2","s6","s7"].map(id => document.getElementById(id));
+const demo = document.getElementById("demo");
+const frame = document.getElementById("frame");
+let rawState = null, scrolled = "";
+
+function typing(str, start, cps) {
+  return function inner(t) {
+    const n = t < start ? 0 : Math.min(str.length, Math.floor((t - start) * cps));
+    return str.slice(0, n);
+  };
+}
+const hookStr = "your website's text is copy-paste away from a dataset.";
+
+window.setTime = function (t) {
+  // hook
+  const [h0, h1] = T.hook;
+  const n = Math.max(0, Math.min(hookStr.length, Math.floor((t - 0.15) * 28)));
+  document.getElementById("hookline").textContent = hookStr.slice(0, n);
+  layers[0].style.opacity = t >= h0 && t < h1 ? 1 : 0;
+
+  // reveal / A / B / C — one continuous layer over the real demo page
+  const inDemo = (t >= 2.0 && t < 4.0) || (t >= 7.3333 && t < 13.3333);
+  layers[1].style.opacity = inDemo ? 1 : 0;
+  if (inDemo) {
+    // zoom: reveal wide-ish 0.55, i18n card closer 0.75, later cards 0.65, stats 0.8
+    let scale, top, ih;
+    if (false) { scale = 0.55; top = 0; ih = 1964; }
+    else if (t >= 7.3333 && t < 10.6667) { scale = 0.85; top = 2400; ih = 1271; }
+    else if (t >= 10.6667 && t < 13.3333) { scale = 0.85; top = 3000; ih = 1271; }
+    // raw vs rendered state (idempotent per t)
+    const wantRaw = (t >= 3.6667 && t < 6.0) || (t >= 6.6667 && t < 7.3333 && false);
+    const raw = t >= 6.0 && t < 6.6667 ? true : (t >= 3.6667 && t < 6.0);
+    if (rawState !== raw) {
+      rawState = raw;
+      try {
+        const doc = frame.contentDocument;
+        if (doc) {
+          doc.querySelectorAll("p.prose").forEach(p => p.classList.toggle("hidden-by-toggle", raw));
+          doc.querySelectorAll("pre.rawbytes").forEach(r => (r.hidden = !raw));
+          doc.getElementById("b-render").setAttribute("aria-pressed", String(!raw));
+          doc.getElementById("b-raw").setAttribute("aria-pressed", String(raw));
+          document.getElementById("flipnote").textContent = raw
+            ? "viewing: raw bytes — what a fetcher gets"
+            : "viewing: rendered — what humans see";
+        }
+      } catch (e) {}
+    }
+    frame.style.transform = `translateX(-50%) scale(${scale})`;
+    frame.style.height = ih + "px";
+    demo.style.width = "1920px"; demo.style.height = "1080px";
+    try {
+      const doc = frame.contentDocument;
+      if (doc && doc.documentElement) doc.documentElement.scrollTop = top;
+    } catch (e) {}
+    // captions
+    const cap1 = document.getElementById("cap1");
+    cap1.style.opacity = t >= 2.2 && t < 4.0 ? 1 : 0;
+    document.getElementById("flipnote").style.opacity = t >= 2.2 && t < 13.3333 ? 1 : 0;
+  }
+
+  // morph stage (scene A)
+  const inMorph = t >= 4.0 && t < 7.3333;
+  const s3 = document.getElementById("s3");
+  if (s3) s3.style.opacity = inMorph ? 1 : 0;
+  if (inMorph && window.__morphTokens) {
+    const flipStart = 5.0, stagger = 0.15;
+    const els = window.__morphEls || [];
+    for (let i = 0; i < els.length; i++) {
+      if (!els[i].dataset.flip) continue;
+      els[i].classList.toggle("done", t >= flipStart + i * stagger);
+    }
+  }
+
+  // punchline
+  layers[2].style.opacity = t >= T.punch[0] && t < T.punch[1] ? 1 : 0;
+  document.getElementById("punch").textContent = typing("the bytes are not the words.", 13.5, 22)(t);
+
+  // outro
+  layers[3].style.opacity = t >= T.outro[0] ? 1 : 0;
+  links = document.querySelectorAll("#s7 a");
+  links.forEach((a, i) => (a.style.opacity = t >= 16.0 + i * 0.6667 ? 1 : 0));
+  document.querySelector("#s7 .sub").style.opacity = t >= 17.4 ? 1 : 0;
+
+  document.getElementById("prog").style.width = (t / 20.0 * 100) + "%";
+};
+let links = [];
+window.__morphTokens = null; window.__morphEls = [];
+window.initMorph = function (tokens) {
+  window.__morphTokens = tokens;
+  const m = document.getElementById("morph");
+  m.innerHTML = tokens.map(([g, l]) =>
+    l
+      ? `<span class="tk" data-flip="1"><span class="g">${g}</span><span class="l">${l}</span></span>`
+      : `<span class="g lit" data-noflip="1">${g}</span>`
+  ).join(" ");
+  window.__morphEls = [...m.querySelectorAll(".tk")];
+};
+</script>
+</body>
+</html>
