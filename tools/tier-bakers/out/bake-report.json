@@ -1,0 +1,21 @@
+{
+ "tool": "tools/p8-demo/bake-syllables.py",
+ "base": "packages/packs/km/base/NotoSansKhmer.ttf",
+ "cpStart": "0x10e86c",
+ "parts": 2809,
+ "skippedZeroGlyph": [],
+ "glyphs": {
+  "base": 673,
+  "composites": 2809,
+  "total": 3482
+ },
+ "ttfBytes": 509724,
+ "woff2Bytes": 157620,
+ "verify": {
+  "advanceBad": [],
+  "componentCountBad": [],
+  "boundsBad": [],
+  "advanceParity": "2809/2809",
+  "boundsParity": "2809/2809"
+ }
+}

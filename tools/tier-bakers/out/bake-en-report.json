@@ -1,0 +1,15 @@
+{
+ "tool": "tools/p8-demo/bake-en-chars.py",
+ "base": "packages/packs/en/base/Inter-Regular.ttf",
+ "cpStart": "0x10f365",
+ "letters": 52,
+ "ttfBytes": 412264,
+ "woff2Bytes": 140836,
+ "verify": {
+  "singleBad": [],
+  "pairBadCount": 0,
+  "pairBadSample": [],
+  "ligaNote": [],
+  "pairsTested": 2704
+ }
+}
