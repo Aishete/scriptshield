@@ -82,8 +82,14 @@ prose chars, font bytes) — the page numbers are generated from the same run.
 
 ## Serve
 
+**Never open `dist/index.html` as a file (`file://`).** Browsers block
+`@font-face` fonts on file origins (CORS), which turns every PUA character
+into tofu boxes — that failure mode looks exactly like a broken demo. Fonts
+MUST load over HTTP:
+
 ```sh
-cd demo/dist && python3 -m http.server    # or any static server
+node demo/serve.mjs          # from the repo root → http://localhost:8910
+node demo/serve.mjs 9000     # custom port (dist must be built first)
 ```
 
 ## Deploy
