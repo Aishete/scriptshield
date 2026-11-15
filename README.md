@@ -15,6 +15,20 @@ cannot be searched, copied or mass-harvested without a key that only you
 hold. It is basic protection everyone can have: no accounts, no cookies, no
 client software, a build step and a per-site key.
 
+## Supported languages
+
+| Language | Status | Tiers | Numbers |
+|---|---|---|---|
+| Khmer (km) | shipped, gated | word + parts | 24,998 common words · 2,809 cluster parts = full corpus-attested coverage incl. OOV names and digits |
+| English (en) | shipped, gated | word + chars | 59,500 words · 52-letter alias tier = full Latin coverage (covers OOV words, names, random strings) |
+| Any other language | architecture ready, per-language work needed | contributor workflow | follow the NEW-LANGUAGE-WORKFLOW in the research framework (spans → tiers → gates → bake → receipts); BYOF supported |
+
+Mixed-script content (km + en in one paragraph) is supported through the
+i18n compose (`wrapI18n`), which routes each script run to its own tier.
+Scripts beyond these two, and RTL languages, are untested; the tier
+architecture is language-agnostic, so adding one means baking a new pack,
+not changing the engine.
+
 ## Who it is for
 
 - Community and blog sites that publish real people's names and villages
@@ -60,7 +74,7 @@ decode:  per-codepoint walk over the disjoint ranges (exact inverse) —
 Word tiers are the compactness layer: a common word encodes as one
 codepoint instead of two or three part codepoints. Coverage itself comes
 from the parts tier (km) and the char tier (en), so it does not depend on
-any dictionary. Clusters the parts inventory cannot attests are reported
+any dictionary. Clusters the parts inventory cannot attest are reported
 loudly in the encode stats, never dropped silently.
 
 ## Use it: your font, one command (BETA CLI landing)
