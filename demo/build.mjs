@@ -1,20 +1,23 @@
 #!/usr/bin/env node
 // demo/build.mjs — build the static demo site into demo/dist/.
 //
-// What it does (all build-time, no server, no plaintext shipped):
-//   1. loads the published evaluation packs (km-word, km-parts, en, en-char)
-//   2. wraps the demo article's shield/mixed regions with wrapI18n
+// What it does (all build-time, no server):
+//   1. loads the published evaluation packs (km-word, km-parts, km-char,
+//      en, en-char)
+//   2. wraps the demo examples (sample-article.mjs) with the same patterns
+//      as docs/examples/: full-region wrapI18n (mixed scripts), partly-wrap
+//      (one shielded sentence in a plaintext paragraph), PII char-tier
+//      name masking, carve-outs
 //   3. gates (exit 1 on failure):
-//        - every region decodes exactly (lossless round trip)
-//        - zero readable word-chars survive in any wrapped region
-//          (readable = latin letters or Khmer consonants/digits; the
-//          legitimate join-semantics separators — spaces, punctuation,
-//          Khmer khan — are allowed to stay and are NOT residue)
-//        - none of the original region TEXT appears anywhere in the HTML
-//          or in any emitted file: the page ships NO plaintext and NO
-//          reverse map. There is no visitor-side decode key; the owner
-//          decodes off-site with their seed.
-//   4. emits dist/index.html + 4 unicode-range'd woff2 fonts
+//        - every wrapped segment decodes exactly (lossless round trip)
+//        - zero readable word-chars inside ANY wrapped segment (readable =
+//          latin letters or Khmer consonants/ligature-set chars/digits;
+//          legitimate join-semantics separators are allowed)
+//        - no shielded sentence's original text appears anywhere in the
+//          output: the page ships NO decode path. Plaintext exists only
+//          where the example says it ships plaintext (partly-wrap bodies,
+//          carve-outs) — that is the demonstrated design, not a leak.
+//   4. emits dist/index.html + 5 unicode-range'd woff2 fonts
 //
 // Run:  node demo/build.mjs          (from the repo root)
 
@@ -25,6 +28,8 @@ import {
   loadPack,
   wrapI18n,
   unwrapI18n,
+  wrapChars,
+  unwrapChars,
   isPuaCodePoint,
 } from "../packages/core/index.mjs";
 
@@ -45,19 +50,52 @@ const charMapEn = new Map(
     JSON.parse(readFileSync(join(ROOT, "packages/packs/en-char/data/char-map-en.json"), "utf8")),
   ),
 );
+const charMapKm = new Map(
+  Object.entries(
+    JSON.parse(readFileSync(join(ROOT, "packages/packs/km-char/data/char-map.json"), "utf8")),
+  ),
+);
 
 function packRange(dir) {
-  return JSON.parse(readFileSync(join(ROOT, dir), "utf8")).cpRange;
+  const pack = JSON.parse(readFileSync(join(ROOT, dir), "utf8"));
+  if (pack.cpRange) return pack.cpRange;
+  // en word tier declares no cpRange in pack.json; README/USAGE pin it to
+  // plane 16 up to the km-parts boundary (km-parts starts at U+10E86C).
+  if (pack.id === "en") return [0x100000, 0x10e86b];
+  throw new Error(`demo: ${dir} has no cpRange and no demo fallback`);
+}
+function packUnicodeRange(packJsonPath) {
+  // Prefer a unicode-range in the pack's font css; otherwise derive the exact
+  // range from the mapping data itself (measured min..max of values).
+  const pack = JSON.parse(readFileSync(join(ROOT, packJsonPath), "utf8"));
+  if (!pack.id || !pack.mapping) throw new Error(`demo: ${packJsonPath} lacks id/mapping`);
+  const dir = dirname(join(ROOT, packJsonPath));
+  if (pack.fonts?.css) {
+    const css = readFileSync(join(dir, pack.fonts.css), "utf8");
+    const m = css.match(/unicode-range:\s*([^;}]+)/);
+    if (m) return m[1].trim();
+  }
+  const values = Object.values(
+    JSON.parse(readFileSync(join(dir, pack.mapping), "utf8")),
+  ).map((ch) => (typeof ch === "string" ? ch.codePointAt(0) : Number(ch)));
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const sorted = [...values].sort((a, b) => a - b);
+  for (let i = 1; i < sorted.length; i++) {
+    if (sorted[i] !== sorted[i - 1] + 1) {
+      throw new Error(`demo: ${packJsonPath} mapping values are not a contiguous range — no safe single unicode-range`);
+    }
+  }
+  return ("U+" + min.toString(16).toUpperCase() + "-U+" + max.toString(16).toUpperCase());
 }
 
 const RANGES = {
   kmWord: packRange("packages/packs/km-word/pack.json"),
-  // en word tier declares no cpRange in pack.json; README/USAGE pin it to
-  // plane 16 up to the km-parts boundary (km-parts starts at U+10E86C).
-  en: [0x100000, 0x10e86b],
+  en: packRange("packages/packs/en/pack.json"),
   kmParts: packRange("packages/packs/km-parts/pack.json"),
   enChar: packRange("packages/packs/en-char/pack.json"),
 };
+const KM_CHAR_RANGE = packUnicodeRange("packages/packs/km-char/pack.json");
 
 const i18nArgs = [
   { pack: kmWord, partsMap },
@@ -65,22 +103,13 @@ const i18nArgs = [
 ];
 
 // ── article ──────────────────────────────────────────────────────────
-const { meta, regions, notes } = await import("./sample-article.mjs");
+const { meta, examples, notes } = await import("./sample-article.mjs");
 
 function hex(cp) {
   return "U+" + cp.toString(16).toUpperCase().padStart(5, "0");
 }
 function esc(text) {
   return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-function rawByteView(text) {
-  return Array.from(text)
-    .map((ch) => {
-      const cp = ch.codePointAt(0);
-      if (isPuaCodePoint(cp)) return `<span class="pua">${hex(cp)}</span>`;
-      return `<span class="plain">${esc(ch)}</span>`;
-    })
-    .join("");
 }
 function readableSurvivors(wrapped) {
   let n = 0;
@@ -97,100 +126,307 @@ function readableSurvivors(wrapped) {
   }
   return n;
 }
-
-function wrapRegion(text) {
-  const { wrapped } = wrapI18n(text, ...i18nArgs);
-  const decoded = unwrapI18n(wrapped, ...i18nArgs);
-  if (decoded !== text) {
-    console.error(`FAIL round-trip mismatch:\n  wanted: ${JSON.stringify(text)}\n  got:    ${JSON.stringify(decoded)}`);
-    process.exit(1);
-  }
+// readable-word-char check runs ONLY on wrapped segments (plaintext is
+// intentional wherever the example says it is)
+function gateWrapped(text, wrapped, label) {
   const survivors = readableSurvivors(wrapped);
   if (survivors > 0) {
-    console.error(`FAIL: ${survivors} readable word-chars survived the wrap:\n  ${JSON.stringify(text)}`);
+    console.error(`FAIL: ${survivors} readable word-chars survived the wrap in ${label}:\n  ${JSON.stringify(text)}`);
     process.exit(1);
   }
-  return wrapped;
 }
 
-// ── encode every region ──────────────────────────────────────────────
-let totalChars = 0;
+let totalChars = 0; // chars inside wrapped segments
+let plaintextChars = 0; // chars that ship plaintext BY DESIGN (partly-wrap bodies + carve-outs)
 let puaCps = 0;
 let fontBytes = 0;
 
-for (const r of regions) {
-  if (r.kind !== "shield" && r.kind !== "mixed") continue;
-  const parts = r.kind === "shield" ? [r.text] : [r.pre, r.post];
-  const wrappedParts = parts.map(wrapRegion);
-  for (let i = 0; i < parts.length; i++) {
-    totalChars += parts[i].length;
-    for (const ch of wrappedParts[i]) {
-      if (isPuaCodePoint(ch.codePointAt(0))) puaCps++;
+// tier-pill line shown under an example title
+function tierPills(stats, extra = []) {
+  const parts = [];
+  if (stats) {
+    if (stats.kmWordPua) parts.push(`km word ${stats.kmWordPua}`);
+    if (stats.kmPartPua) parts.push(`km parts ${stats.kmPartPua}`);
+    if (stats.enWordPua) parts.push(`en word ${stats.enWordPua}`);
+    if (stats.enCharPua) parts.push(`en chars ${stats.enCharPua}`);
+  }
+  for (const e of extra) parts.push(e);
+  if (parts.length === 0) return "";
+  return `<div class="tiers">${parts.map((p) => `<span class="pill green">${p}</span>`).join("")}</div>`;
+}
+
+function rawByteView(spans) {
+  // spans: array of { type: "pua"|"plain", text }
+  return spans
+    .map((s) =>
+      Array.from(s.text)
+        .map((ch) => {
+          const cp = ch.codePointAt(0);
+          if (isPuaCodePoint(cp) || s.type === "pua-char") return `<span class="pua">${hex(cp)}</span>`;
+          return `<span class="plain">${esc(ch)}</span>`;
+        })
+        .join(""),
+    )
+    .join("");
+}
+
+// wrap a full region with wrapI18n; attach { wrapped, runs, stats, rawSpans }
+function doShield(text, id) {
+  const { wrapped, stats } = wrapI18n(text, ...i18nArgs);
+  if (unwrapI18n(wrapped, ...i18nArgs) !== text) {
+    console.error(`FAIL: ${id} round-trip mismatch`);
+    process.exit(1);
+  }
+  gateWrapped(text, wrapped, id);
+  return { wrapped, stats, rawSpans: [{ type: "mixed", text: wrapped }] };
+}
+
+// process one example's regions
+const rendered = [];
+
+for (const ex of examples) {
+  const parts = []; // html chunks for this example
+  let tierHtml = "";
+  let extraPills = [];
+
+  for (const r of ex.regions) {
+    if (r.kind === "plain") {
+      parts.push(`      <p class="plain-note">${esc(r.text)}</p>`);
+      continue;
     }
+    if (r.kind === "shield") {
+      const s = doShield(r.text, r.id);
+      totalChars += r.text.length;
+      for (const ch of s.wrapped) if (isPuaCodePoint(ch.codePointAt(0))) puaCps++;
+      r._res = s;
+      parts.push(
+        `      <div class="region" id="${r.id}">
+        <p class="prose shielded">${s.wrapped}</p>
+        <pre class="rawbytes" hidden>${esc("")}${rawByteView(s.rawSpans)}</pre>
+      </div>`,
+      );
+      continue;
+    }
+    if (r.kind === "split") {
+      const spans = [];
+      let html = "";
+      ex._tiers = ex._tiers || { kmWordPua: 0, kmPartPua: 0, enWordPua: 0, enCharPua: 0 };
+      for (const [type, text] of r.segments) {
+        if (type === "shield") {
+          const s = doShield(text, r.id);
+          totalChars += text.length;
+          for (let ch of s.wrapped) if (isPuaCodePoint(ch.codePointAt(0))) puaCps++;
+          html += s.wrapped;
+          spans.push({ type: "pua", text: s.wrapped });
+          for (const k of ["kmWordPua", "kmPartPua", "enWordPua", "enCharPua"]) ex._tiers[k] += s.stats[k];
+        } else {
+          plaintextChars += text.length;
+          html += esc(text);
+          spans.push({ type: "plain", text });
+        }
+      }
+      parts.push(
+        `      <div class="region" id="${r.id}">
+        <p class="prose">${html}</p>
+        <pre class="rawbytes" hidden>${rawByteView(spans)}</pre>
+      </div>`,
+      );
+      continue;
+    }
+    if (r.kind === "pii-char") {
+      const mapFor = r.map === "en" ? charMapEn : charMapKm;
+      const langFor = r.map === "en" ? "en" : "km";
+      const spans = [];
+      let html = "";
+      let nameWrapped = "";
+      for (const [type, text] of r.segments) {
+        if (type === "name") {
+          if (!text) continue;
+          const { wrapped, stats } = wrapChars(text, mapFor, { lang: langFor });
+          if (unwrapChars(wrapped, mapFor) !== text) {
+            console.error(`FAIL: ${r.id} name round-trip mismatch`);
+            process.exit(1);
+          }
+          gateWrapped(text, wrapped, r.id);
+          if (stats.unmapped > 0) {
+            console.error(`FAIL: ${r.id} name char tier unmapped=${stats.unmapped} (a documented OOV name must fully map)`);
+            process.exit(1);
+          }
+          for (const ch of wrapped) if (isPuaCodePoint(ch.codePointAt(0))) puaCps++;
+          nameWrapped = wrapped;
+          html += wrapped;
+          spans.push({ type: "pua", text: wrapped });
+        } else {
+          plaintextChars += text.length;
+          html += esc(text);
+          spans.push({ type: "plain", text });
+        }
+      }
+      // visible name run must exist and carry no readable name letters
+      if (!nameWrapped) {
+        console.error(`FAIL: ${r.id} has no name segment`);
+        process.exit(1);
+      }
+      const nameSpanCount = Array.from(nameWrapped).filter((ch) => isPuaCodePoint(ch.codePointAt(0))).length;
+      extraPills.push(`${r.map}-chars ${nameSpanCount} cps`);
+      parts.push(
+        `      <div class="region" id="${r.id}">
+        <p class="prose">${html}</p>
+        <pre class="rawbytes" hidden>${rawByteView(spans)}</pre>
+      </div>`,
+      );
+      continue;
+    }
+    if (r.kind === "mixed") {
+      const spans = [];
+      let html = "";
+      let tiers = { kmWordPua: 0, kmPartPua: 0, enWordPua: 0, enCharPua: 0 };
+      for (const [text, keepIt] of [
+        [r.pre, false],
+        [r.keep[0], true],
+        [r.middle, false],
+        [r.keep2[0], true],
+        [r.post, false],
+      ]) {
+        if (keepIt) {
+          plaintextChars += text.length;
+          html += `<span class="keep-plain">${esc(text)}</span>`;
+          spans.push({ type: "plain", text });
+        } else {
+          const { wrapped, stats } = wrapI18n(text, ...i18nArgs);
+          if (unwrapI18n(wrapped, ...i18nArgs) !== text) {
+            console.error(`FAIL: ${r.id} mixed round-trip mismatch`);
+            process.exit(1);
+          }
+          gateWrapped(text, wrapped, r.id);
+          totalChars += text.length;
+          for (const k of ["kmWordPua", "kmPartPua", "enWordPua", "enCharPua"]) tiers[k] += stats[k];
+          for (const ch of wrapped) if (isPuaCodePoint(ch.codePointAt(0))) puaCps++;
+          html += wrapped;
+          spans.push({ type: "pua", text: wrapped });
+        }
+      }
+      r._res = { html, spans, tiers };
+      ex._tiers = ex._tiers || { kmWordPua: 0, kmPartPua: 0, enWordPua: 0, enCharPua: 0 };
+      for (const k of ["kmWordPua", "kmPartPua", "enWordPua", "enCharPua"]) ex._tiers[k] += tiers[k];
+      parts.push(
+        `      <div class="region" id="${r.id}">
+        <p class="prose">${html}</p>
+        <pre class="rawbytes" hidden>${rawByteView(spans)}</pre>
+      </div>`,
+      );
+      continue;
+    }
+    throw new Error(`demo: unknown region kind ${r.kind}`);
   }
-  if (r.kind === "shield") {
-    r.wrapped = wrappedParts.join("");
-    r.rawView = rawByteView(r.wrapped);
-  }
+
+  // example header
+  const tierLine =
+    ex._tiers
+      ? tierPills(ex._tiers)
+      : ex.id === "pii"
+        ? tierPills(null, extraPills)
+        : ex.id === "i18n"
+          ? (() => {
+              // compute the i18n example's tier stats from its shield region
+              const sh = ex.regions.find((r) => r.kind === "shield");
+              if (!sh || !sh._res) return "";
+              return tierPills(sh._res.stats);
+            })()
+          : "";
+
+  rendered.push(
+    `  <div class="example">
+    <h2 class="ex-h"><span class="g">$</span> ${esc(ex.title)}</h2>
+    <p class="ex-note">${esc(ex.note)}</p>
+    ${tierLine}
+${parts.join("\n")}
+  </div>`,
+  );
 }
 
 // ── emit ─────────────────────────────────────────────────────────────
 mkdirSync(join(DIST, "fonts"), { recursive: true });
 
 const FONTS = [
-  { file: "km-word.woff2", from: "packages/packs/km-word/font/km-word.woff2", family: "ShieldFont Khmer v2", range: RANGES.kmWord },
-  { file: "en-pack.woff2", from: "packages/packs/en/font/en-pack.woff2", family: "ShieldFont EN v1", range: RANGES.en },
-  { file: "part-font.woff2", from: "packages/packs/km-parts/font/part-font.woff2", family: "P8 Part Font", range: RANGES.kmParts },
-  { file: "en-char-font.woff2", from: "packages/packs/en-char/font/en-char-font.woff2", family: "P8 EN Char Font", range: RANGES.enChar },
+  { file: "km-word.woff2", from: "packages/packs/km-word/font/km-word.woff2", family: "ShieldFont Khmer v2", range: rangeStr(RANGES.kmWord) },
+  { file: "en-pack.woff2", from: "packages/packs/en/font/en-pack.woff2", family: "ShieldFont EN v1", range: rangeStr(RANGES.en) },
+  { file: "part-font.woff2", from: "packages/packs/km-parts/font/part-font.woff2", family: "P8 Part Font", range: rangeStr(RANGES.kmParts) },
+  { file: "en-char-font.woff2", from: "packages/packs/en-char/font/en-char-font.woff2", family: "P8 EN Char Font", range: rangeStr(RANGES.enChar) },
+  { file: "km-char.woff2", from: "packages/packs/km-char/font/shieldfont-km-char-v1.woff2", family: "ShieldFont Khmer Char v1", range: KM_CHAR_RANGE },
 ];
+
+function rangeStr(range) {
+  return "U+" + range[0].toString(16).toUpperCase() + "-U+" + range[1].toString(16).toUpperCase();
+}
 
 const faceCss = FONTS.map((f) => {
   copyFileSync(join(ROOT, f.from), join(DIST, "fonts", f.file));
   fontBytes += statSync(join(DIST, "fonts", f.file)).size;
-  const r = (cp) => "U+" + cp.toString(16).toUpperCase();
-  return `@font-face{font-family:'${f.family}';src:url('fonts/${f.file}') format('woff2');font-display:block;unicode-range:${r(f.range[0])}-${r(f.range[1])};}`;
+  return `@font-face{font-family:'${f.family}';src:url('fonts/${f.file}') format('woff2');font-display:block;unicode-range:${f.range};}`;
 }).join("\n");
 
-const shieldHTML = regions
-  .filter((r) => r.kind === "shield")
-  .map(
-    (r) => `<div class="region">
-      <p class="prose shielded">${r.wrapped}</p>
-      <pre class="rawbytes" hidden>${r.rawView}</pre>
-    </div>`,
-  )
-  .join("\n");
+const examplesHTML = rendered.join("\n");
 
-const mixedHTML = regions
-  .filter((r) => r.kind === "mixed")
-  .map((r) => {
-    const keep = (t) => `<span class="keep-plain">${esc(t)}</span>`;
-    return `<p class="prose shielded">${wrapInline(r.pre)}${keep(r.keep[0])}${esc(r.middle)}${keep(r.keep2[0])}${wrapInline(r.post)}</p>`;
-  })
-  .join("\n");
+const pageHTML = renderPage();
+// notes are allowed to mention names/words; the page minus plain-notes is the
+// surface the gate checks for leaked plaintext
+const gateSurface = pageHTML.replace(/<p class="plain-note">[\s\S]*?<\/p>/g, "");
 
-function wrapInline(text) {
-  const { wrapped } = wrapI18n(text, ...i18nArgs);
-  if (unwrapI18n(wrapped, ...i18nArgs) !== text) {
-    console.error("FAIL: mixed-region inline round-trip mismatch");
-    process.exit(1);
+// ── final gates on the EMITTED page ─────────────────────────────────
+// no full-region plaintext anywhere in the HTML
+for (const ex of examples) {
+  for (const r of ex.regions) {
+    // every wrapped segment of split/pii examples must not appear as text
+    if (r.kind === "split" || r.kind === "pii-char") {
+      for (const [type, text] of r.segments) {
+        if ((type === "shield" || type === "name") && text && gateSurface.includes(text)) {
+          const idx = gateSurface.indexOf(text);
+          console.error(`FAIL: wrapped segment's plaintext for ${r.id} (${type}) leaked into HTML\n  context: ${JSON.stringify(gateSurface.slice(Math.max(0, idx - 80), idx + text.length + 80))}`);
+          process.exit(1);
+        }
+      }
+    }
+    if (r.kind === "shield" && gateSurface.includes(r.text)) {
+      console.error(`FAIL: plaintext of shield region ${r.id} leaked into HTML`);
+      process.exit(1);
+    }
   }
-  return wrapped;
+}
+// carve-out keeps must be present (deliberate, visible)
+for (const ex of examples) {
+  for (const r of ex.regions) {
+    if (r.kind === "mixed") {
+      for (const k of [...r.keep, ...r.keep2]) {
+        if (!pageHTML.includes(k)) {
+          console.error(`FAIL: carve-out ${JSON.stringify(k)} missing from HTML`);
+          process.exit(1);
+        }
+      }
+    }
+  }
 }
 
+writeFileSync(join(DIST, "index.html"), pageHTML);
+
+console.log(`demo built → demo/dist/
+  wrapped-segment chars : ${totalChars}
+  PUA codepoints        : ${puaCps} (avg ${(puaCps / totalChars).toFixed(3)} per wrapped char)
+  readable residue      : 0 (gated, wrapped segments only)
+  plaintext by DESIGN   : ${plaintextChars} chars (partly-wrap bodies + carve-outs)
+  font bytes            : ${(fontBytes / 1024).toFixed(0)} KB (5 packs, unicode-range'd)
+  html bytes            : ${statSync(join(DIST, "index.html")).size.toLocaleString()}`);
+
+// ── page template ────────────────────────────────────────────────────
 function renderPage() {
   const navLinks = [
     ["[repo]", "https://github.com/Aishete/scriptshield"],
     ["[usage]", "https://github.com/Aishete/scriptshield/blob/main/docs/USAGE.md"],
+    ["[examples]", "https://github.com/Aishete/scriptshield/tree/main/docs/examples"],
     ["[scriptwiz.net]", "https://scriptwiz.net"],
   ]
     .map(([l, u]) => `<a href="${u}">${l}</a>`)
     .join(" ");
-
-  const plainP = regions
-    .filter((r) => r.kind === "plain")
-    .map((r) => `    <p class="plain-note">${esc(r.text)}</p>`)
-    .join("\n");
 
   return `<!doctype html>
 <html lang="en">
@@ -204,7 +440,7 @@ ${faceCss}
 :root{--bg:#0e1118;--fg:#c1c1c5;--muted:#59596d;--green:#92b159;--pink:#cb3d96;--blue:#446f84;--border:#2a3040;--card:#10141c}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.7 ui-monospace,'Iosevka Nerd Font','JetBrains Mono',Menlo,Consolas,monospace}
-.wrap{max-width:820px;margin:0 auto;padding:2.5rem 1.25rem 4rem}
+.wrap{max-width:840px;margin:0 auto;padding:2.5rem 1.25rem 4rem}
 .bar{display:flex;align-items:center;gap:.5rem;border:1px dashed var(--border);background:var(--card);padding:.55rem .9rem;border-radius:10px}
 .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
 .dot.r{background:#cb3d96}.dot.g{background:#92b159}.dot.b{background:#446f84}
@@ -216,15 +452,22 @@ button{font:inherit;background:#101024;color:var(--green);border:1px dashed var(
 button:hover{background:#161b26}
 button[aria-pressed="true"]{background:var(--green);color:#0e1118}
 .controls{display:flex;gap:.6rem;flex-wrap:wrap;margin:1.25rem 0;border-bottom:1px dashed var(--border);padding-bottom:1.25rem}
-.card{border:1px dashed var(--border);background:var(--card);border-radius:12px;padding:1.5rem 1.6rem}
-.card .prose{font-size:15px;line-height:1.9;margin:0 0 1.2rem;color:#e7e7ea}
-.shielded{font-family:'ShieldFont Khmer v2','ShieldFont EN v1','P8 Part Font','P8 EN Char Font','Noto Sans Khmer','Inter',sans-serif}
-.plain-note{color:var(--muted);font-size:13px;border-left:2px solid var(--border);padding-left:.8rem;margin:0 0 1.2rem}
+.example{border:1px dashed var(--border);background:var(--card);border-radius:12px;padding:1.4rem 1.6rem;margin-bottom:1.4rem}
+.ex-h{font-size:13.5px;color:var(--fg);margin:.1rem 0 .5rem;font-weight:normal}
+.ex-h .g{color:var(--green)}
+.ex-note{color:var(--muted);font-size:12.5px;margin:.1rem 0 .8rem;line-height:1.6}
+.tiers{margin:.2rem 0 .9rem}
+.pill{display:inline-block;background:#101024;border-radius:8px;padding:.15rem .7rem;font-size:12px;margin:.15rem .35rem .15rem 0}
+.pill.green{color:var(--green);border:1px dashed var(--green)}
+.pill.mut{color:var(--muted);border:1px dashed var(--blue)}
+.card .prose{font-size:15px;line-height:1.9;margin:0 0 1rem;color:#e7e7ea}
+.shielded{font-family:'ShieldFont Khmer v2','ShieldFont EN v1','P8 Part Font','P8 EN Char Font','ShieldFont Khmer Char v1','Noto Sans Khmer','Inter',sans-serif}
+.plain-note{color:var(--muted);font-size:13px;border-left:2px solid var(--border);padding-left:.8rem;margin:.2rem 0 1rem}
 .rawbytes{white-space:pre-wrap;word-break:break-all;font-size:11px;line-height:1.9;color:var(--muted);border:1px dashed var(--border);border-radius:8px;padding:.8rem 1rem;margin:0 0 1.2rem;max-height:16rem;overflow:auto}
+.hidden-by-toggle{display:none}
 .rawbytes .pua{color:var(--blue)}
 .rawbytes .plain{color:var(--green)}
 .keep-plain{border-bottom:1px dashed var(--pink)}
-.pill{display:inline-block;background:#101024;color:var(--muted);border:1px dashed var(--blue);border-radius:8px;padding:.15rem .7rem;font-size:12px;margin:.25rem .35rem .25rem 0}
 .stats{display:flex;gap:1.6rem;flex-wrap:wrap;margin:1.4rem 0}
 .stats div b{color:var(--green);font-size:1.25rem;font-weight:normal;display:block}
 .stats div span{color:var(--muted);font-size:12px}
@@ -246,10 +489,10 @@ footer a{color:var(--blue)}
 
   <div class="stats">
     <div><b>${puaCps.toLocaleString()}</b><span>PUA codepoints in shipped bytes</span></div>
-    <div><b>${totalChars.toLocaleString()}</b><span>prose chars encoded at build time</span></div>
-    <div><b>0</b><span>readable word-chars left (gated)</span></div>
+    <div><b>${totalChars.toLocaleString()}</b><span>chars encoded at build time</span></div>
+    <div><b>0</b><span>readable chars left in wrapped spans (gated)</span></div>
+    <div><b>${plaintextChars}</b><span>plaintext chars BY DESIGN (partly-wrap + carve-outs)</span></div>
     <div><b>${Math.round(fontBytes / 1024)} KB</b><span>pack fonts (woff2, unicode-range'd)</span></div>
-    <div><b>0</b><span>bytes of plaintext shipped</span></div>
   </div>
 
   <div class="controls">
@@ -257,18 +500,14 @@ footer a{color:var(--blue)}
     <button id="b-raw" aria-pressed="false">raw bytes — what a fetcher gets</button>
   </div>
 
-  <div class="card">
-    <p class="plain-note">-- ${esc(meta.title)}. Prose regions below are ScriptShield-wrapped at build time. The heading, note and carve-outs (pink underline) stay plain by explicit decision — that is the partial-shielding pattern.</p>
-${shieldHTML}
-${mixedHTML}
-  </div>
+${examplesHTML}
 
   <div class="honest">
-    ${notes.map((n) => `<span class="pill">${esc(n)}</span>`).join("")}
+    ${notes.map((n) => `<span class="pill mut">${esc(n)}</span>`).join("")}
   </div>
 
   <footer>
-    -- Built with <a href="https://github.com/Aishete/scriptshield">ScriptShield beta</a>. Encoding happened at build time in Node (packages/core); this page ships static HTML and four unicode-range'd fonts only — no plaintext, no reverse map, no visitor-side decode.
+    -- Built with <a href="https://github.com/Aishete/scriptshield">ScriptShield beta</a>. Encoding happened at build time in Node (packages/core); this page ships static HTML and five unicode-range'd fonts only — no decode path, no reverse map, no visitor-side key.
     A production site bakes its own pack from its own font and a secret seed, and only that seed (held by the site owner) decodes.
     Fonts: Noto Sans Khmer / Inter derivatives, SIL OFL 1.1. Wordlists: SIL khmerlbdict (MIT), SCOWL/hunspell (MIT-like).
   </footer>
@@ -279,10 +518,10 @@ ${mixedHTML}
 // human sees, and the raw codepoint labels a fetcher sees. There is no
 // decode here — the decode key is the site seed and it is not on this page.
 (function () {
-  const render = document.querySelectorAll("p.prose.shielded");
+  const shielded = document.querySelectorAll("p.prose.shielded");
   const raw = document.querySelectorAll("pre.rawbytes");
   const set = (which) => {
-    for (const p of render) p.hidden = which !== "render";
+    for (const p of shielded) p.classList.toggle("hidden-by-toggle", which !== "render");
     for (const r of raw) r.hidden = which !== "raw";
     document.getElementById("b-render").setAttribute("aria-pressed", String(which === "render"));
     document.getElementById("b-raw").setAttribute("aria-pressed", String(which === "raw"));
@@ -294,41 +533,3 @@ ${mixedHTML}
 </body>
 </html>`;
 }
-
-const pageHTML = renderPage();
-
-// ── final gates on the EMITTED page ─────────────────────────────────
-// no shield-region plaintext anywhere in the HTML
-for (const r of regions) {
-  if (r.kind === "shield" && pageHTML.includes(r.text)) {
-    console.error(`FAIL: plaintext of shield region ${r.id} leaked into HTML`);
-    process.exit(1);
-  }
-}
-// every wrapped word (PUA word cp) must map back through the pack exactly
-for (const r of regions) {
-  if (r.kind === "shield" && unwrapI18n(r.wrapped, ...i18nArgs) !== r.text) {
-    console.error(`FAIL: region ${r.id} final decode mismatch`);
-    process.exit(1);
-  }
-}
-// carve-outs must be present (deliberate, visible, honest)
-for (const r of regions) {
-  if (r.kind === "mixed") {
-    for (const k of [...r.keep, ...r.keep2]) {
-      if (!pageHTML.includes(k)) {
-        console.error(`FAIL: carve-out ${JSON.stringify(k)} missing from HTML`);
-        process.exit(1);
-      }
-    }
-  }
-}
-
-writeFileSync(join(DIST, "index.html"), pageHTML);
-
-console.log(`demo built → demo/dist/
-  prose chars encoded : ${totalChars}
-  PUA codepoints      : ${puaCps} (avg ${(puaCps / totalChars).toFixed(3)} per char)
-  readable residue    : 0 (gated)
-  font bytes          : ${(fontBytes / 1024.0).toFixed(0)} KB (4 packs, unicode-range'd)
-  html bytes          : ${statSync(join(DIST, "index.html")).size.toLocaleString()}`);

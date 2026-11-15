@@ -15,22 +15,46 @@ demo/
 
 ## What the demo shows
 
-One page, two views of the SAME shipped bytes:
+Five examples, one per approved pattern in `docs/examples/`, each in its own
+card with a per-example tier-count line (codepoints per tier actually used):
+
+1. **one wrapI18n call — mixed Khmer + English** — the exact mixed-script
+   sentence from `docs/examples/editor-and-i18n.mjs`; the tier pills show the
+   script-run routing (km word / km parts / en word / en chars)
+2. **full-region shield — pure runs** — a pure-Khmer paragraph and two
+   English paragraphs, each wrapped whole
+3. **partly wrap — one shielded sentence in a plaintext paragraph** — the
+   `<!-- ss:begin -->` / `.ss-shield` authoring pattern: you mark the region,
+   the rest of the paragraph ships plaintext by design
+4. **partly wrap — protect ONE name only (PII char tier)** — the
+   `wrapChars` pattern from `docs/examples/partial-shielding.mjs`: an English
+   name through the en chars tier and a Khmer OOV name through the km char
+   tier; the rest of each sentence stays plaintext and searchable
+5. **carve-outs — chosen spans stay plain** — pink-underlined keep-plain
+   spans (email, form ID) inside otherwise-wrapped prose
+
+Every card supports two views of the SAME shipped bytes:
 
 - **rendered** — what a human sees: the browser maps each PUA codepoint through
   the baked pack fonts (unicode-range'd), so the prose reads normally. This is
   the entire mechanism: no JS, no decode, just fonts doing the lookup.
 - **raw bytes** — what a fetcher gets (`curl`, view-source): the same text nodes
-  shown as labeled codepoints (`U+F00xx`, `U+10F3xx` …). This is what lands in
-  a scraper's dataset.
+  shown as labeled codepoints (`U+Fxxxx`, `U+10Fxxx` …). This is what lands in
+  a scraper's dataset. On partly-wrap cards, plaintext chars render green
+  (searchable by design) and PUA labels render blue (protected).
 
 It also demonstrates (and labels honestly):
 
 - **partial shielding** — headings, notes and explicit carve-outs stay plain;
   the carve-out spans are pink-underlined "keep-plain" regions
-- **zero plaintext shipped** — the build gates fail the emit if any shielded
-  region's original text appears anywhere in the output, readable word-char
-  residue survives a wrap, or a region fails its exact round-trip decode
+- **zero decode path shipped** — the build gates fail the emit if any wrapped
+  segment's original text appears anywhere in the output (example notes are
+  allowed to *mention* patterns, so they're excluded from that check by
+  construction: a note never repeats a protected string), any wrapped segment
+  keeps a readable word-char, or a segment fails its exact round-trip decode
+- **plaintext accounting** — the stats bar separates "chars encoded" from
+  "plaintext chars BY DESIGN" (partly-wrap bodies + carve-outs); the page never
+  frames deliberate plaintext protection as a leak
 - **carve-out honesty for digits** — the shipped English tiers cover letters,
   not digits (en-char = 52 letters; km parts = Khmer digits). Anything numeric
   (form IDs, phone numbers) is carved out by explicit decision, shown in the
