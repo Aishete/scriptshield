@@ -2,6 +2,8 @@
 
 [![AI:X EXECUTE](https://img.shields.io/badge/AI-EXECUTE-grey?style=flat&logoSize=auto&labelColor=13171f)](https://0rwx.com)
 
+**Live demo: [scriptshield.scriptwiz.net](https://scriptshield.scriptwiz.net)** — one page, two views of the same bytes: the glyphs a human reads through the pack fonts, and the PUA garbage a fetcher gets. How it is built and deployed: `docs/DEMO.md`.
+
 Status: beta (v0.x, subject to change until it moves out of beta)
 
 Personal data on your website (names, villages, phone-style numbers, IDs,
