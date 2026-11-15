@@ -1,0 +1,19 @@
+{
+  "name": "@shieldfont/encode",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "ShieldFont PUA encode adapters (P3): ICU splice, gettext masked wrap, static-HTML text-node walker, served-bytes scanner. Spec: INTEGRATION.md.",
+  "main": "index.mjs",
+  "exports": {
+    ".": "./index.mjs"
+  },
+  "scripts": {
+    "gate": "node ../verify/catalog-gates.mjs"
+  },
+  "dependencies": {
+    "@formatjs/icu-messageformat-parser": "3.5.20",
+    "gettext-parser": "9.1.1",
+    "parse5": "^8.0.1"
+  }
+}
