@@ -161,14 +161,37 @@ Every quality claim in this readme ships with a reproducible receipt, a
 frozen byte matrix, or a negative control. Rerun the gates; do not take
 the claims on faith.
 
+## What's in the repository
+
+Implemented and gated:
+
+| Feature | Where | Notes |
+|---|---|---|
+| Tier engine (km word, en word, km parts, en chars) + compose | `packages/core` | zero-dep; `wrap`, `wrapParts`, `wrapI18n`, `wrapChars`, `wrapPii` |
+| Encode adapters (ICU, gettext .po/.mo, static HTML, middleware patterns) | `packages/encode` | probe-backed rules; `maskedWrap`, `wrapHTML`, served-bytes scanner |
+| Machine-readable disclosure files (ai/crawler declarations) | `packages/notice` | `emitAll()` → robots.txt, `/.well-known/tdmrep.json`, meta tags, response headers, `/ai-policy` page (runnable: `docs/examples/notice-files.mjs`) |
+| Per-site permutation (seed = decode key) | `tools/site-pack.py` | glyph tables byte-stable; cross-site decode fails (gated in research framework) |
+| Per-site PII name-mask bakers | `tools/pii-packs` | caps measured: km 100 names/site, en 3,098 |
+| Beta selfcheck | `packages/verify` | pins, compose, negative controls — rerunnable |
+
+Not yet in the beta (owed, some in the research framework):
+
+- `scriptshield pack` one-command CLI (feasibility probe + bake + permutation + emit)
+- Full gate battery (hash-pins per pack, frozen byte matrices, per-site permutation gates, font hygiene, PII site gates) — re-frozen progressively
+- The interactive demo page (port of the research framework's terminal demo, for the portfolio)
+- Disclosure surfaces for RSL 1.0, Web Bot Auth, `ai.txt`, and `terms.txt` — verified as standards in the research framework, not implemented in the notice layer yet
+- Font-family rename bake to "ScriptShield *" (owed before first publication)
+- km-parts corpus licence label (CC BY-SA tag owed)
+
 ## Docs
 
 - `docs/USAGE.md`: BYOF (your Khmer and English font), the seed (why it is
   the decode key, rotation), partial shielding, the shipping pattern,
-  honest claims
+  the disclosure files, honest claims
 - `docs/INTEGRATION.md`: dev-facing spec for ICU/gettext/HTML/middleware,
   the i18n compose, font and CSS setup, deployment runbook
-- `docs/examples/`: 10 runnable examples
+- `docs/examples/`: 11 runnable examples (partial shielding, editor and
+  i18n, notice-file generation)
 
 ## AI usage (0RWX: AI:X)
 
