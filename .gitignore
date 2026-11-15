@@ -1,0 +1,8 @@
+node_modules/
+__pycache__/
+*.pyc
+packages/verify/runs/
+packages/verify/out/
+packages/cache/
+*.log
+.DS_Store
