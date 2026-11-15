@@ -140,6 +140,29 @@ assert and gate).
 
 ## 7. Commands that exist today (beta)
 
+Disclosure files (ai/crawler declarations for your site) generate in one
+call — runnable example with asserts:
+
+```
+node docs/examples/notice-files.mjs
+```
+
+`notice.emitAll({ policyUrl, siteName, sitemap })` returns the whole bundle
+for a build step to write out:
+
+| Artifact | Deploy location | What it says |
+|---|---|---|
+| `robotsTxt` | `/robots.txt` | AIPREF `Content-Usage` line + Content-Signal line + Disallow block for the pinned AI-crawler UA list (ai.robots.txt) |
+| `wellKnownTdmrep.json` | `/.well-known/tdmrep.json` | TDMRep reservation (tdm-reservation=1) + policy link |
+| `meta` | every page `<head>` | `tdm-reservation` + `tdm-policy` meta tags |
+| `headers` | every response | `tdm-reservation`, `tdm-policy`, `Content-Usage` (Content-Signal opt-in) |
+| `policy.html` + JSON-LD | `/ai-policy` | the human-readable + machine-readable policy page |
+
+Defaults: tdm-reservation=1 · train-ai=no · search=yes · ai-input=no
+(all overridable per call). AI-crawler list: bundled curated shortlist by
+default; pass a `fetchAiRobots()` result or an explicit array for the full
+pinned list.
+
 ```
 # per-site permutation (tier: parts | chars)
 python tools/site-pack.py --tier parts --seed 101 --out dist/
