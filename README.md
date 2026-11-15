@@ -74,6 +74,11 @@ The upstream ShieldFont whitepaper was read for design only, never vendored.
   (prose-only default, pattern masking), the shipping pattern
   (shielded text + plain text on one page), with runnable examples in
   `docs/examples/partial-shielding.mjs`.
+- `docs/INTEGRATION.md` — dev-facing integration spec: ICU/gettext/static
+  HTML/middleware surfaces (probe-backed rules), the i18n compose wiring,
+  font + CSS setup, verification hooks, deployment runbook.
+- `docs/examples/` — runnable partial-shielding + editor/i18n examples
+  (`partial-shielding.mjs`, `editor-and-i18n.mjs`).
 
 ## Licence
 
