@@ -1,0 +1,78 @@
+{
+  "schema": "shieldfont-pua-manifest/1",
+  "pack": "en",
+  "algorithm": "sha256",
+  "note": "Pins are of the SERVED artifacts as staged in this pack, computed FROM DISK after staging. The font/map bytes are byte-identical copies of the parent-run v4 bake artifacts; the staged shas are asserted equal to the bake-directory shas by text-gates-en.mjs G4. There is no external factory repo for the EN pack — the scratch bake dir prunes in 72h, so THESE bytes are canonical.",
+  "provenance": {
+    "cut": "tools/en-probe/cut-59500-v4.json",
+    "cutSha256": "a8bd706c09d47cef82de7b1fdbd4cf38f8102b1e00cfc0b2d6a91bba3020eed3",
+    "cutEntries": 59500,
+    "cutScope": "US+GB union (476 GB-only forms; 96.59% coverage on the British corpus)",
+    "base": "tools/en-probe/sources/Inter-Regular.ttf",
+    "baseSha256": "40d692fce188e4471e2b3cba937be967878f631ad3ebbbdcd587687c7ebe0c82",
+    "baseVersion": "Inter 4.1 Regular (OFL 1.1, no Reserved Font Name)",
+    "recipe": "tools/en-probe/bake-v3.py",
+    "recipeNotes": "sorted-word assignment (not rank order); HarfBuzz shaping with DecomposingRecordingPen (Inter ships composites); PUA folded into Inter's existing fmt-12 cmap subtables; K1-v2 gated GPOS kern extension; post 3.0 + glyphOrder/extraNames stripped on the served tiers; recalcTimestamp=False on every load before save.",
+    "bakeSourceDirs": [
+      "/home/archdev/.hermes/cache/scratch/bake-full4",
+      "/home/archdev/.hermes/cache/scratch/bake-full4b"
+    ],
+    "bakeDeterminism": "two independent bakes, all three artifacts byte-identical (woff2/ttf/map shas equal across bake-full4 and bake-full4b)",
+    "scratchPruning": "the scratch bake directories above are pruned after 72h; the copies staged in this pack are the canonical bytes and the pins below are of those copies",
+    "stagedFrom": {
+      "font/en-pack.woff2": "/home/archdev/.hermes/cache/scratch/bake-full4/en-pack-full.woff2",
+      "font/en-pack.ttf": "/home/archdev/.hermes/cache/scratch/bake-full4/en-pack-full.ttf",
+      "data/pua-map-en.json": "/home/archdev/.hermes/cache/scratch/bake-full4/en-pack-full-map.json",
+      "base/Inter-Regular.ttf": "tools/en-probe/sources/Inter-Regular.ttf"
+    }
+  },
+  "bakeArtifactPins": {
+    "en-pack-full.woff2": {
+      "sha256": "09eea2143587f55c216ffe859f967c72116d5baed2e79645ad951b44921d9060",
+      "bytes": 1164528
+    },
+    "en-pack-full.ttf": {
+      "sha256": "22bdeb3271d891680d3193e9bb1255ced81903a65573853591efabf42499096a",
+      "bytes": 36806628
+    },
+    "en-pack-full-map.json": {
+      "sha256": "3d8fb9fc23c61acadda6c51730c927a73caed56ffea03545a00cb89134466112",
+      "bytes": 1635463
+    }
+  },
+  "files": {
+    "font/en-pack.woff2": {
+      "sha256": "09eea2143587f55c216ffe859f967c72116d5baed2e79645ad951b44921d9060",
+      "bytes": 1164528,
+      "role": "served webfont (woff2) — the tier the demo ships"
+    },
+    "font/en-pack.ttf": {
+      "sha256": "22bdeb3271d891680d3193e9bb1255ced81903a65573853591efabf42499096a",
+      "bytes": 36806628,
+      "role": "served fallback font (truetype)"
+    },
+    "font/en-pack.css": {
+      "sha256": "36cd17582b159c5870eaf0d39bc2b3746f3cda73137a2024e341fe53882620eb",
+      "bytes": 209,
+      "role": "served @font-face stylesheet (family alias 'ShieldFont EN v1')"
+    },
+    "data/pua-map-en.json": {
+      "sha256": "3d8fb9fc23c61acadda6c51730c927a73caed56ffea03545a00cb89134466112",
+      "bytes": 1635463,
+      "role": "encode mapping: English word -> plane-16 PUA codepoint (59,500 entries, bijective, U+100000..U+10E86B)"
+    },
+    "base/Inter-Regular.ttf": {
+      "sha256": "40d692fce188e4471e2b3cba937be967878f631ad3ebbbdcd587687c7ebe0c82",
+      "bytes": 411640,
+      "role": "base font the PUA glyphs were baked from (width-gate baseline; shipped for license/audit parity, not served)"
+    }
+  },
+  "notServed": [
+    "font/*-named.ttf (audit tier — must never ship; enforced by G4)"
+  ],
+  "knownProperties": [
+    "The baked font's internal name records (name IDs 1/2/4/6) still read Inter / Inter Regular — the base face's identity is inherited through the bake. The CSS-side family alias 'ShieldFont EN v1' does not rename the byte-pinned font.",
+    "Plane 16 (U+100000..U+10E86B) is disjoint from the km pack's plane 15 (U+F0000..U+F61A5), so both packs render in one document.",
+    "calt case-form residual family (encoder-side, documented, unfixable font-side without PUA-referencing GSUB): see P2-BRIEF.md §EN kern recipe and P2-REPORT.md."
+  ]
+}

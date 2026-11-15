@@ -1,0 +1,38 @@
+{
+  "id": "en",
+  "lang": "en",
+  "version": "v1",
+  "family": "ShieldFont EN v1",
+  "description": "English ShieldFont PUA pack (plane-16 bake of 59,500 US+GB words onto an Inter 4.1 base, post-3.0 glyph names, fmt-12 cmap fold, K1-v2 kern extension).",
+  "mapping": "data/pua-map-en.json",
+  "mappingDirection": "orig->pua",
+  "mappingEntries": 59500,
+  "fonts": {
+    "family": "ShieldFont EN v1",
+    "woff2": "font/en-pack.woff2",
+    "ttf": "font/en-pack.ttf",
+    "css": "font/en-pack.css"
+  },
+  "base": "base/Inter-Regular.ttf",
+  "skeletonRanges": [[65, 90], [97, 122], [39, 39], [8217, 8217]],
+  "licenses": [
+    "licenses/Inter-LICENSE.txt",
+    "licenses/EN-PUA-NOTICE.md",
+    "licenses/attribution-notes.md"
+  ],
+  "manifest": "manifest.json",
+  "joinSemantics": "in-place replacement; original separators/punctuation/whitespace kept byte-for-byte; no ZWSP or any zero-width char injected",
+  "notes": [
+    "PLANE 16 ONLY: the mapping lives in U+100000..U+10E86B (plane 16, Supplementary Private Use Area-A + start of -B). The km pack lives in plane 15 (U+F0000..U+F61A5), so the two packs are codepoint-disjoint and can coexist in one document with no remapping.",
+    "skeletonRanges is the D9 per-pack separator invariant: exactly the 54 code points that can appear INSIDE an English mapping key — A-Z, a-z, ' (U+0027) and ’ (U+2019). Measured over all 59,500 keys: 54 distinct code points, zero outside these ranges. Kept decimal because JSON has no hex literals.",
+    "Assignment order is SORTED WORD ORDER (km parity), not frequency-rank order: cp offset encodes the lexicographic position of the word, so the mapping cannot be recovered from a public frequency list alone (rank order would have leaked it). The cut list itself is required.",
+    "Kern recipe K1-v2 (frozen, tools/en-probe/bake-v3.py): (a) gated fmt-2 PairPos extension — PUA joins Coverage + ClassDef1 only when the word's last letter is itself a first glyph in that subtable; (b) fmt-1 exception copies filtered to reachable seconds; (c) right-role class only when the first letter is classed; (d) prose-neighbour right-side propagation. Needed because Inter kerns ACROSS word boundaries (r|period, quote|o). Verified with a 331-row chromium spot check + uharfbuzz parity.",
+    "SERVED TIERS are post format 3.0 (no glyph names) with glyphOrder/extraNames stripped. Do not reintroduce names: post 2.0 would leak the codebook via uniXXXX names.",
+    "The baked font's INTERNAL name records still say Inter / Inter Regular (name IDs 1/2/4/6) — the base face's identity is carried through the bake. The CSS side declares the pack family 'ShieldFont EN v1' as an alias; the byte-pinned font is unchanged and is not renamed here.",
+    "Cut provenance: tools/en-probe/cut-59500-v4.json sha256 a8bd706c09d47cef82de7b1fdbd4cf38f8102b1e00cfc0b2d6a91bba3020eed3 — 59,500 words, US+GB union (476 GB-only forms: centre, labour, colour, behaviour, programme, defence, theatre, honour…), 96.59% coverage on the British corpus. Buckets: lower 26,215 / capitalized 30,490 / straight-apostrophe 1,131 / curly-apostrophe 1,131 / allcaps 521 / mixed-case brands 12. Ranking input: wordfreq 3.1.1 (Apache-2.0, build-time only, never shipped). Word sets: SCOWL/hunspell en_US + en_US-large + en_GB-ise (MIT-like, build inputs, never shipped).",
+    "Never serve or copy a *-named.ttf audit tier. It is intentionally absent from this pack; G4 fails if it appears.",
+    "The mapping is a bijection: 59,500 keys -> 59,500 distinct plane-16 codepoints, so reverse() is lossless and unwrap() is exact.",
+    "Only word-like Intl.Segmenter segments (and whole-key spans, matchMode \"longest\") whose text is an exact mapping key are replaced; every unmapped word passes through as plain English and is rendered by the cmap-self-sufficient ship font (2,821 BMP entries carried in the fmt-12 cmap).",
+    "No HTML awareness in core. The mapping is a plain JSON object: word -> PUA codepoint."
+  ]
+}

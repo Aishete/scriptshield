@@ -1,0 +1,51 @@
+{
+ "schema": "shieldfont-pua-manifest/1",
+ "pack": "km-parts",
+ "algorithm": "sha256",
+ "note": "Pins are of the SERVED artifacts as staged in this pack. Generator provenance in the generator block; reproducibility is gated by the deterministic re-bake (parts-gates P1) + this pin table.",
+ "factory": null,
+ "generator": {
+  "script": "tools/tier-bakers/bake-syllables.py",
+  "input": "tools/tier-bakers/parts-input.txt",
+  "inventoryExtractor": "tools/tier-bakers/extract-syllables.mjs",
+  "deterministic": true
+ },
+ "files": {
+  "data/part-map.json": {
+   "path": "data/part-map.json",
+   "sha256": "c404678417c2959943289e0842ad03656829fa74b59b0bff5869e2b12cf2ae93",
+   "bytes": 65451,
+   "role": "served map"
+  },
+  "font/part-font.woff2": {
+   "path": "font/part-font.woff2",
+   "sha256": "f1827fd8999563d9c431b8a58a3bae6b194262e072b550b7f17ce89022040b04",
+   "bytes": 157620,
+   "role": "served font"
+  },
+  "font/part-font.ttf": {
+   "path": "font/part-font.ttf",
+   "sha256": "d5dacbc94ee661fd4774c918edca785d7026a79579267606bc0c92de2980a828",
+   "bytes": 509724,
+   "role": "served font (ttf tier)"
+  },
+  "font/part-font.css": {
+   "path": "font/part-font.css",
+   "sha256": "7b618cd3d9d40d431d45a8baba7dcce048cc7b5dddb90acb1f3cba646c6ee67e",
+   "bytes": 155,
+   "role": "served css"
+  },
+  "base/NotoSansKhmer.ttf": {
+   "path": "base/NotoSansKhmer.ttf",
+   "sha256": "f37a8431a0c5d5ed2f81a767417546aca576a81fb7eff9c924d46aecf828f2ca",
+   "bytes": 359788,
+   "role": "base font (embedded outlines)"
+  },
+  "corpus/wiki-corpus.txt": {
+   "path": "corpus/wiki-corpus.txt",
+   "sha256": "75696e0c2a27756cbb04c7b5aa52369ef5cf5bcd99af63797082c518beb7d85e",
+   "bytes": 3988214,
+   "role": "derivation corpus"
+  }
+ }
+}

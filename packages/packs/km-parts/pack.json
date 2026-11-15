@@ -1,0 +1,36 @@
+{
+  "id": "km-parts",
+  "lang": "km",
+  "version": "v1",
+  "family": "P8 Part Font",
+  "description": "Khmer parts tier — the P8 residue unit: 2,809 grapheme-cluster parts (U+10E86C..U+10F364). Composed AFTER the km word pass; every surviving Khmer-block run is split at cluster boundaries and each part becomes ONE codepoint whose glyph is the whole shaped cluster baked as a single composite. Full Khmer coverage incl. OOV names, the bare-coeng edge, and digits.",
+  "mapping": "data/part-map.json",
+  "mappingDirection": "orig->pua",
+  "mappingEntries": 2809,
+  "cpRange": [1108076, 1110884],
+  "fonts": {
+    "family": "P8 Part Font",
+    "woff2": "font/part-font.woff2",
+    "ttf": "font/part-font.ttf",
+    "css": "font/part-font.css"
+  },
+  "base": "base/NotoSansKhmer.ttf",
+  "corpus": "corpus/wiki-corpus.txt",
+  "generator": {
+    "script": "tools/tier-bakers/bake-syllables.py",
+    "input": "tools/tier-bakers/parts-input.txt",
+    "inventoryExtractor": "tools/tier-bakers/extract-syllables.mjs",
+    "deterministic": true
+  },
+  "skeletonRanges": [[6016, 6143]],
+  "licenses": ["licenses/OFL.txt", "licenses/KM-PARTS-NOTICE.md"],
+  "manifest": "manifest.json",
+  "joinSemantics": "in-place replacement; the part pass runs after the word pass and replaces whole grapheme-cluster parts; non-Khmer characters ride plaintext",
+  "notes": [
+    "The residue unit rule: parts break ONLY at grapheme-cluster boundaries (head U+1780..17B3 + coeng subscripts + vowel/sign tails; other Khmer-block chars are singletons). Per-character breaks re-create the falsified P7 char tier.",
+    "Glyphs are composite: shaped-standalone glyph components at their shaped offsets; advance = the shaped cluster advance. The browser never shapes part codepoints.",
+    "The demo bakes a FIXED assignment. Production requires per-site permutation (seed = decode key) — the inventory is language-derivable.",
+    "Unattested parts are reported by the encoder (stats.unmappedParts), never silently left; the per-site bake closes them for real deployments.",
+    "Render parity measured at bake and through the served font: advance 2,809/2,809, bounds 2,809/2,809 (packages/verify/parts-gates.mjs)."
+  ]
+}

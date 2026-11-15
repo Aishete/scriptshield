@@ -1,0 +1,8 @@
+@font-face {
+  font-family: 'ShieldFont Khmer Char v1';
+  src: url('shieldfont-km-char-v1.woff2') format('woff2'),
+       url('shieldfont-km-char-v1.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+  font-display: block;
+}

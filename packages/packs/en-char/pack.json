@@ -1,0 +1,31 @@
+{
+  "id": "en-char",
+  "lang": "en",
+  "version": "v1",
+  "family": "P8 EN Char Font",
+  "description": "English letter residue tier — the 52 Latin letters (A-Z, a-z) aliased to plane-16 codepoints U+10F365..U+10F398, each pointing at the IDENTICAL Inter glyph id. Composed AFTER the en word pass for full Latin coverage (OOV words, names, random strings). Kerning and ligatures hold through the aliases.",
+  "mapping": "data/char-map-en.json",
+  "mappingDirection": "orig->pua",
+  "mappingEntries": 52,
+  "cpRange": [1108581, 1108632],
+  "fonts": {
+    "family": "P8 EN Char Font",
+    "woff2": "font/en-char-font.woff2",
+    "ttf": "font/en-char-font.ttf",
+    "css": "font/en-char-font.css"
+  },
+  "base": "base/Inter-Regular.ttf",
+  "generator": {
+    "script": "tools/tier-bakers/bake-en-chars.py",
+    "deterministic": true
+  },
+  "skeletonRanges": [[65, 90], [97, 122]],
+  "licenses": ["licenses/Inter-LICENSE.txt", "licenses/attribution-notes.md", "licenses/EN-CHAR-NOTICE.md"],
+  "manifest": "manifest.json",
+  "joinSemantics": "in-place replacement; the char pass runs after the en word pass and replaces every surviving letter",
+  "notes": [
+    "Alias design: the cp maps to the SAME glyph id as the plaintext letter, so GPOS/GSUB still apply — pairs measured 0/2,704 divergences (kern + liga hold).",
+    "The 52-letter map is language-fixed: per-site permutation is MANDATORY before any real deployment (a recovered unpermuted map works everywhere).",
+    "Falsification boundary: the P7 char tier was falsified for KHMER (codepoint-script-driven shaping); Latin has no complex shaping, which is why this tier is render-safe — measured, not assumed."
+  ]
+}

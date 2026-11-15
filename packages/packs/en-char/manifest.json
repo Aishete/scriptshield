@@ -1,0 +1,43 @@
+{
+ "schema": "shieldfont-pua-manifest/1",
+ "pack": "en-char",
+ "algorithm": "sha256",
+ "note": "Pins are of the SERVED artifacts as staged in this pack. Generator provenance in the generator block; reproducibility is gated by the deterministic re-bake (parts-gates P1) + this pin table.",
+ "factory": null,
+ "generator": {
+  "script": "tools/tier-bakers/bake-en-chars.py",
+  "deterministic": true
+ },
+ "files": {
+  "data/char-map-en.json": {
+   "path": "data/char-map-en.json",
+   "sha256": "d65fd0d512b51a7f81475b01c3473917653da5485a3f3dfbe6f435eea36d1984",
+   "bytes": 730,
+   "role": "served map"
+  },
+  "font/en-char-font.woff2": {
+   "path": "font/en-char-font.woff2",
+   "sha256": "4666ffe1f7741922821c5b24f511cb51e032196165aa03f50d6bc9f58db2ec9d",
+   "bytes": 140836,
+   "role": "served font"
+  },
+  "font/en-char-font.ttf": {
+   "path": "font/en-char-font.ttf",
+   "sha256": "81cf1193c8405e86256796c09a5e8e201782eb67a2e48d83b85e2e993a08785b",
+   "bytes": 412264,
+   "role": "served font (ttf tier)"
+  },
+  "font/en-char-font.css": {
+   "path": "font/en-char-font.css",
+   "sha256": "88c0c13ecd5d6b8af9d5f9effc6a5b0125b70447be7e41ca94b8afd3d5bdacc7",
+   "bytes": 164,
+   "role": "served css"
+  },
+  "base/Inter-Regular.ttf": {
+   "path": "base/Inter-Regular.ttf",
+   "sha256": "40d692fce188e4471e2b3cba937be967878f631ad3ebbbdcd587687c7ebe0c82",
+   "bytes": 411640,
+   "role": "base font (alias source)"
+  }
+ }
+}

@@ -1,0 +1,55 @@
+{
+  "schema": "shieldfont-pua-manifest/1",
+  "pack": "km-char",
+  "algorithm": "sha256",
+  "note": "Pins are of the SERVED artifacts as staged in this pack, computed FROM DISK after staging. There is no external factory repo for the char tier; these bytes are canonical.",
+  "provenance": {
+    "base": "packages/packs/km/base/NotoSansKhmer.ttf",
+    "baseSha256": "f37a8431a0c5d5ed2f81a767417546aca576a81fb7eff9c924d46aecf828f2ca",
+    "baseVersion": "Noto Sans Khmer Regular (OFL 1.1, no Reserved Font Name)",
+    "corpus": "tools/p4-evidence/same-site-harvest/site-corpus/wiki-corpus.txt",
+    "corpusSha256": "75696e0c2a27756cbb04c7b5aa52369ef5cf5bcd99af63797082c518beb7d85e",
+    "wordMap": "packages/packs/km/data/pua-map-v3.json",
+    "wordMapSha256": "7fb4ce0b3384822a6d86f7f07cc49f54cf141e211a79d13e3f893ece6aee0e67",
+    "wordMapSpan": "U+F0000..U+FFCF9 (64,762 cps, contiguous)",
+    "charBlock": "U+FFCFA..U+FFD6B (114 entries)",
+    "recipe": "tools/p7-evidence/build-char-pack.py",
+    "recipeNotes": "base + ONE fmt-12 (3,10) alias subtable; both fmt-4 subtables and GSUB/GPOS/GDEF untouched (asserted in-build); woff2 recompressed with brotli."
+  },
+  "files": {
+    "font/shieldfont-km-char-v1.woff2": {
+      "sha256": "0177df569adcabc10fc67270821580a15c0b4d1194e159f72859b986648471cf",
+      "bytes": 131836,
+      "role": "served webfont (woff2)"
+    },
+    "font/shieldfont-km-char-v1.ttf": {
+      "sha256": "b1cb66f73e292a114bdadd891114eacbb78b2207660d32f9600f367b86114370",
+      "bytes": 363784,
+      "role": "served fallback font (truetype)"
+    },
+    "font/shieldfont-km-char-v1.css": {
+      "sha256": "4db3bb3ffab14cdc8a9a2b4d9a9a620721d2e72e130a76a38e220db6da526d4e",
+      "bytes": 245,
+      "role": "served @font-face stylesheet"
+    },
+    "data/char-map.json": {
+      "sha256": "57e6d26c69397a796be85c3df6ec0e5bd315c3f24ca66769d7c48cff23be7145",
+      "bytes": 1713,
+      "role": "encode mapping: Khmer char -> plane-15 PUA codepoint (114 entries, bijective)"
+    },
+    "base/NotoSansKhmer.ttf": {
+      "sha256": "f37a8431a0c5d5ed2f81a767417546aca576a81fb7eff9c924d46aecf828f2ca",
+      "bytes": 359788,
+      "role": "base font the PUA glyphs were aliased from (audit parity, not served)"
+    }
+  },
+  "base": {
+    "path": "base/NotoSansKhmer.ttf",
+    "sha256": "f37a8431a0c5d5ed2f81a767417546aca576a81fb7eff9c924d46aecf828f2ca",
+    "bytes": 359788,
+    "match": true
+  },
+  "notServed": [
+    "font/*-named.ttf (audit tier \u2014 must never ship)"
+  ]
+}

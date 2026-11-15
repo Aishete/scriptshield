@@ -1,0 +1,31 @@
+{
+  "id": "km-word",
+  "lang": "km",
+  "version": "v2",
+  "family": "ShieldFont Khmer v2",
+  "description": "Khmer word tier (COMPACTNESS layer, not load-bearing for coverage): 24,998 common words -> one plane-15 codepoint each. Wordlist: SIL khmerlbdict (MIT). Coverage is carried by the km-parts tier (100% of corpus-attested clusters); this tier hides unattested-cluster words (measured 1,291/24,998 = 5.16% rely on it) and encodes common words in 1 cp instead of 2-3 part cps.",
+  "mapping": "data/pua-map.json",
+  "mappingDirection": "orig->pua",
+  "mappingEntries": 24998,
+  "cpRange": [983040, 1010981],
+  "fonts": {
+    "family": "ShieldFont Khmer v2",
+    "woff2": "font/km-word.woff2",
+    "ttf": "font/km-word.ttf",
+    "css": "font/km-word.css"
+  },
+  "base": "font/base/NotoSansKhmer.ttf",
+  "skeletonRanges": [[6016, 6143]],
+  "licenses": [
+    "licenses/OFL.txt",
+    "licenses/KM-WORD-NOTICE.md"
+  ],
+  "manifest": "manifest.json",
+  "joinSemantics": "in-place replacement; original separators/punctuation/whitespace kept byte-for-byte; no ZWSP or any zero-width char injected",
+  "notes": [
+    "BETA (D20). Font family name keeps the research-repo v2 name until the 'ScriptShield *' rename bake (owed before first publication).",
+    "This pack is the byte-stable v2 block ONLY: no GPLv3 dict-v3 additive data ships here (D19, production licence architecture).",
+    "Artifact provenance: font + css = factory bake /home/archdev/storage/projects/shieldfont-km-pua (hashes byte-identical to the frozen v2 pins c21367f1 / 4b471900); map = v2 archive (7531e086).",
+    "Never serve a -named.ttf audit tier; it is intentionally absent and gates fail loudly if it appears."
+  ]
+}

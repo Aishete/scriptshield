@@ -1,0 +1,41 @@
+{
+  "id": "km-char",
+  "lang": "km",
+  "version": "v1",
+  "family": "ShieldFont Khmer Char v1",
+  "description": "Khmer ShieldFont PII char tier: plane-15 PUA aliases of the Noto Sans Khmer base's own char glyphs, in the char block above the word map. Additive fmt-12 cmap over an untouched base \u2014 no glyph re-bake, no GSUB.",
+  "mapping": "data/char-map.json",
+  "mappingDirection": "orig->pua",
+  "mappingEntries": 114,
+  "fonts": {
+    "family": "ShieldFont Khmer Char v1",
+    "woff2": "font/shieldfont-km-char-v1.woff2",
+    "ttf": "font/shieldfont-km-char-v1.ttf",
+    "css": "font/shieldfont-km-char-v1.css"
+  },
+  "base": "base/NotoSansKhmer.ttf",
+  "charBlock": [
+    1047802,
+    1047915
+  ],
+  "skeletonRanges": [
+    [
+      6016,
+      6143
+    ]
+  ],
+  "licenses": [
+    "licenses/OFL.txt",
+    "licenses/KM-CHAR-NOTICE.md"
+  ],
+  "manifest": "manifest.json",
+  "joinSemantics": "in-place replacement; original separators/punctuation/whitespace kept byte-for-byte; the base char pass maps a grapheme cluster's base codepoint and carries the cluster's combining marks verbatim",
+  "notes": [
+    "The char block (U+FFCFA+) sits ABOVE the km word map's U+F0000..U+FFCF9 span, so the two tiers are codepoint-disjoint and can coexist in one document.",
+    "The brief's literal U+F8000 was corrected to U+FFCFA: U+F8000 is INSIDE the word span and would collide. See tools/p7-evidence/README.md.",
+    "Additive fmt-12 (3,10): the base's fmt-4 cmap cannot express plane-15 cps (uint16). Both fmt-4 subtables are preserved; this is the B2 save-path lesson.",
+    "GSUB/GPOS/GDEF are the base's own, byte-identical (asserted at build). The char tier copies no GSUB: it relies on the base's own shaping via the aliased glyphs. G-C5 asserts zero PUA-referencing GSUB lookups.",
+    "The mapping is a bijection: 114 chars -> 114 distinct plane-15 cps, so unwrapChars() is lossless.",
+    "PER-SITE PERMUTATION OF THE CHAR MAP IS MANDATORY, not optional: char-level PUA is a monoalphabetic substitution and frequency analysis breaks an unpermuted map on sized text (G-C6)."
+  ]
+}
