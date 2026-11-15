@@ -15,6 +15,15 @@ cannot be searched, copied or mass-harvested without a key that only you
 hold. It is basic protection everyone can have: no accounts, no cookies, no
 client software, a build step and a per-site key.
 
+## Who it is for
+
+- Community and blog sites that publish real people's names and villages
+- NGO, government and research pages listing beneficiaries, offices, staff
+- Any site that wants content usable by humans but costly to machines
+  (AI-training scrapers, bulk harvesters, OSINT pipelines)
+- Per-site PII masking: protect just the names in an article and let
+  search engines index everything else
+
 ## Supported languages
 
 | Language | Status | Tiers | Numbers |
@@ -60,14 +69,6 @@ What each one means in this readme and in the docs:
   private agreement, not assigned meanings; ScriptShield stores its
   remapped text there.
 
-## Who it is for
-
-- Community and blog sites that publish real people's names and villages
-- NGO, government and research pages listing beneficiaries, offices, staff
-- Any site that wants content usable by humans but costly to machines
-  (AI-training scrapers, bulk harvesters, OSINT pipelines)
-- Per-site PII masking: protect just the names in an article and let
-  search engines index everything else
 
 ## What it protects against
 
