@@ -6,3 +6,5 @@ packages/verify/out/
 packages/cache/
 *.log
 .DS_Store
+.demo
+.brag-output
