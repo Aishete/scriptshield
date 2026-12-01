@@ -1,1 +1,0 @@
-ScriptShield encodes your web prose at build time, so readers see words and scrapers see codepoint garbage. Same page, same look, near-worthless bytes. Live demo: scriptshield.scriptwiz.net — view source yourself.
