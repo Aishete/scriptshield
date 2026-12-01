@@ -4,7 +4,7 @@
 
 **Live demo: [scriptshield.scriptwiz.net](https://scriptshield.scriptwiz.net)** — one page, two views of the same bytes: the glyphs a human reads through the pack fonts, and the PUA garbage a fetcher gets. How it is built and deployed: `docs/DEMO.md`.
 
-Status: beta (v0.x, subject to change until it moves out of beta)
+Status: beta (v0.1)
 
 Personal data on your website (names, villages, phone-style numbers, IDs,
 stories about people) is one copy-paste away from a scraper's dataset.
